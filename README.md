@@ -5,7 +5,7 @@
 
 Malagasy number words, Madagascar phone numbers, Ariary amounts and dates for PHP. Zero dependencies, PHP 8.3+.
 
-Implements spec 0.12.0.
+Implements spec 0.13.0.
 
 **Docs and live playground (run PHP in your browser):** [mdgascar.github.io/malagasy-intl-docs](https://mdgascar.github.io/malagasy-intl-docs/docs/installation/using-composer/)
 
@@ -92,8 +92,8 @@ MalagasyDate::fromString('2026-11-23')->format();                // '23 Novambra
 MalagasyDate::fromString('2026-11-23')->format(DateStyle::Full); // 'Alatsinainy 23 Novambra 2026'
 MalagasyDate::fromDateTime(new DateTimeImmutable())->format(DateStyle::Numeric);
 MalagasyDate::parse('23 Novambra 2026')->month;                  // 11
-MalagasyTime::fromString('14:30')->spell();                      // "amin'ny roa sy sasany tolakandro"
-MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra 2026 amin'ny roa sy sasany tolakandro"
+MalagasyTime::fromString('14:30')->spell();                      // "amin'ny roa sy telopolo minitra tolakandro"
+MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra 2026 amin'ny roa sy telopolo minitra tolakandro"
 MalagasyDate::monthName(6);                                      // 'Jona'
 ```
 

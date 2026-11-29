@@ -16,7 +16,7 @@ use Mdgascar\MalagasyIntl\SafeParseResult;
  *
  * Example:
  *
- *     MalagasyTime::fromString('14:30')->spell();               // "amin'ny roa sy sasany tolakandro"
+ *     MalagasyTime::fromString('14:30')->spell();               // "amin'ny roa sy telopolo minitra tolakandro"
  *     MalagasyTime::parse("amin'ny fito maraina")->hour;        // 7
  */
 final readonly class MalagasyTime
@@ -24,12 +24,6 @@ final readonly class MalagasyTime
     private const int HOURS_PER_DAY = 24;
     private const int HOURS_ON_THE_CLOCK = 12;
     private const int MINUTES_PER_HOUR = 60;
-    /**
-     * Rule 7: up to a third of an hour the minutes follow the hour with "sy"; around the half
-     * hour they count from "sasany"; from 40 they count down to the next hour with "latsaka".
-     */
-    private const int LAST_MINUTE_AFTER = 20;
-    private const int HALF_HOUR = 30;
     private const string TIME_TEXT = '/^(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])$/D';
     private const string SPACES = '/[\s\p{Zs}]+/u';
     private const string APOSTROPHES = "/[\u{2018}\u{2019}\u{02BC}`\u{00B4}]/u";
@@ -81,7 +75,7 @@ final readonly class MalagasyTime
      * Reads a time said in Malagasy, as `spell()` says it, in any case and spacing, with or
      * without `amin'ny`.
      *
-     * Example: `MalagasyTime::parse("amin'ny roa sy sasany tolakandro")->hour` is `14`.
+     * Example: `MalagasyTime::parse("amin'ny roa sy telopolo minitra tolakandro")->hour` is `14`.
      *
      * @throws MalagasyIntlException with `ErrorCode::InvalidFormat` for anything else
      */
@@ -119,44 +113,23 @@ final readonly class MalagasyTime
     }
 
     /**
-     * The time in Malagasy words: `amin'ny`, the hour on a 12-hour clock, the minutes, then the
-     * part of the day.
+     * The time in Malagasy words: `amin'ny`, the hour on a 12-hour clock, the minutes counted with
+     * `minitra`, then the part of the day.
      *
-     * Example: `MalagasyTime::fromString('17:45')->spell()` returns `"amin'ny enina latsaka fahefany hariva"`.
+     * Example: `MalagasyTime::fromString('17:45')->spell()` returns `"amin'ny dimy sy dimy amby efapolo minitra tolakandro"`.
      */
     public function spell(): string
     {
-        [$minutes, $hoursLater] = self::spellMinutes($this->minute);
-        $named = ($this->hour + $hoursLater) % self::HOURS_PER_DAY;
-        $onTheClock = $named % self::HOURS_ON_THE_CLOCK;
-        $words = [DateFormats::TIME_PREFIX, NumberWords::spell($onTheClock === 0 ? self::HOURS_ON_THE_CLOCK : $onTheClock), $minutes, DateFormats::DAY_PARTS[$named]];
+        $onTheClock = $this->hour % self::HOURS_ON_THE_CLOCK;
+        $words = [DateFormats::TIME_PREFIX, NumberWords::spell($onTheClock === 0 ? self::HOURS_ON_THE_CLOCK : $onTheClock), self::spellMinutes($this->minute), DateFormats::DAY_PARTS[$this->hour]];
 
         return implode(' ', array_filter($words, static fn(string $word): bool => $word !== ''));
     }
 
-    /**
-     * The words after the hour, and how many hours later the hour they name is.
-     *
-     * @return array{string, int}
-     */
-    private static function spellMinutes(int $minute): array
+    /** Rule 7: the minutes after the hour, counted: "sy dimy minitra"; nothing on the hour. */
+    private static function spellMinutes(int $minute): string
     {
-        $half = DateFormats::TIME_FRACTIONS[self::HALF_HOUR];
-
-        return match (true) {
-            $minute === 0 => ['', 0],
-            $minute <= self::LAST_MINUTE_AFTER => [DateFormats::TIME_AFTER . ' ' . self::spellMinuteCount($minute), 0],
-            $minute < self::HALF_HOUR => [implode(' ', [DateFormats::TIME_AFTER, $half, DateFormats::TIME_BEFORE, self::spellMinuteCount(self::HALF_HOUR - $minute)]), 0],
-            $minute === self::HALF_HOUR => [DateFormats::TIME_AFTER . ' ' . $half, 0],
-            $minute < self::MINUTES_PER_HOUR - self::LAST_MINUTE_AFTER => [implode(' ', [DateFormats::TIME_AFTER, $half, DateFormats::TIME_MORE, self::spellMinuteCount($minute - self::HALF_HOUR)]), 0],
-            default => [DateFormats::TIME_BEFORE . ' ' . self::spellMinuteCount(self::MINUTES_PER_HOUR - $minute), 1],
-        };
-    }
-
-    /** A number of minutes in words: its own word (fahefany, fahatelony, sasany), or counted. */
-    private static function spellMinuteCount(int $minutes): string
-    {
-        return DateFormats::TIME_FRACTIONS[$minutes] ?? NumberWords::spell($minutes);
+        return $minute === 0 ? '' : implode(' ', [DateFormats::TIME_AFTER, NumberWords::spell($minute), DateFormats::TIME_MINUTE_WORD]);
     }
 
     private static function parseText(string $text): self|MalagasyIntlException
@@ -166,7 +139,7 @@ final readonly class MalagasyTime
         }
 
         return self::spelledTimes()[self::normaliseText($text)]
-            ?? new MalagasyIntlException(ErrorCode::InvalidFormat, "Expected a time such as amin'ny roa sy sasany tolakandro.");
+            ?? new MalagasyIntlException(ErrorCode::InvalidFormat, "Expected a time such as amin'ny roa sy telopolo minitra tolakandro.");
     }
 
     /** Case, apostrophes and spacing do not change the time, and "amin'ny" may be left out. */
