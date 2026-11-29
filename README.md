@@ -104,6 +104,14 @@ Rules, sources and recorded disagreements:
 [ariary](https://github.com/mdgascar/mdg-utils-spec/blob/dev/modules/ariary/README.md),
 [date](https://github.com/mdgascar/mdg-utils-spec/blob/dev/modules/date/README.md).
 
+## Requirements
+
+PHP 8.3, 8.4 or 8.5, with no extension beyond the defaults and no dependencies. Any framework or
+plain PHP; for Laravel and Symfony see
+[mdg-utils-laravel](https://github.com/mdgascar/mdg-utils-laravel) and
+[mdg-utils-bundle](https://github.com/mdgascar/mdg-utils-bundle). Full list:
+[Supported versions](https://mdgascar.github.io/mdg-utils-docs/docs/supported-versions/).
+
 ## Contributing
 
 Data or vector changes go to [mdg-utils-spec](https://github.com/mdgascar/mdg-utils-spec)
