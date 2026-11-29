@@ -17,14 +17,15 @@ enum Grouping: string
     case Space = 'space';
     case Dot = 'dot';
     case Comma = 'comma';
+    case None = 'none';
 
     /** The option used when none is given: the first one in the spec, the Malagasy way. */
     public const self DEFAULT = self::Space;
 
     /**
-     * The separator character.
+     * The separator character, or '' for no separator.
      *
-     * @return non-empty-string
+     * @return string
      */
     public function separator(): string
     {
@@ -32,6 +33,7 @@ enum Grouping: string
             self::Space => "\u{00a0}",
             self::Dot => '.',
             self::Comma => ',',
+            self::None => '',
         };
     }
 }
