@@ -85,6 +85,7 @@ cannot hold every digit; `digits` always has them.
 ```php
 use Mdgascar\MdgUtils\Date\DateStyle;
 use Mdgascar\MdgUtils\Date\MalagasyDate;
+use Mdgascar\MdgUtils\Date\MalagasyDateTime;
 use Mdgascar\MdgUtils\Date\MalagasyTime;
 
 MalagasyDate::fromString('2026-11-23')->format();                // '23 Novambra 2026'
@@ -92,6 +93,7 @@ MalagasyDate::fromString('2026-11-23')->format(DateStyle::Full); // 'Alatsinainy
 MalagasyDate::fromDateTime(new DateTimeImmutable())->format(DateStyle::Numeric);
 MalagasyDate::parse('23 Novambra 2026')->month;                  // 11
 MalagasyTime::fromString('14:30')->spell();                      // "amin'ny roa sy sasany tolakandro"
+MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra 2026 amin'ny roa sy sasany tolakandro"
 MalagasyDate::monthName(6);                                      // 'Jona'
 ```
 

@@ -79,6 +79,8 @@ final class Data
 
     public const int MAX_TIME_READ_LENGTH = 128;
 
+    public const string DATE_TIME_PATTERN = '{1} {0}';
+
     public const string TIME_PREFIX = 'amin\'ny';
 
     public const string TIME_AFTER = 'sy';
