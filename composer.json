@@ -1,78 +1,80 @@
 {
-  "name": "mdgascar/mdg-utils",
-  "description": "Malagasy number words, Madagascar phone numbers, Ariary amounts and dates, from one shared spec. Zero dependencies.",
-  "type": "library",
-  "license": "MIT",
-  "keywords": [
-    "ariary",
-    "calendar",
-    "currency",
-    "date",
-    "madagascar",
-    "malagasy",
-    "numbers",
-    "phone",
-    "validation",
-    "words"
-  ],
-  "homepage": "https://github.com/mdgascar/mdg-utils-php",
-  "support": {
-    "issues": "https://github.com/mdgascar/mdg-utils-php/issues",
-    "source": "https://github.com/mdgascar/mdg-utils-php",
-    "security": "https://github.com/mdgascar/mdg-utils-php/security/policy"
-  },
-  "authors": [
-    {
-      "name": "Mdgascar contributors",
-      "homepage": "https://github.com/mdgascar/mdg-utils-php/graphs/contributors"
-    }
-  ],
-  "require": {
-    "php": ">=8.3"
-  },
-  "require-dev": {
-    "friendsofphp/php-cs-fixer": "^3.95",
-    "phpbench/phpbench": "^1.7",
-    "phpmd/phpmd": "^3.0",
-    "phpstan/phpstan": "^2.3",
-    "phpstan/phpstan-strict-rules": "^2.1",
-    "phpunit/phpunit": "^12.5 || ^13.4",
-    "povils/phpmnd": "^3.6",
-    "symfony/yaml": "^7.4 || ^8.1"
-  },
-  "autoload": {
-    "psr-4": {
-      "Mdgascar\\MdgUtils\\": "src/"
-    }
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "Mdgascar\\MdgUtils\\Tests\\": "tests/",
-      "Mdgascar\\MdgUtils\\Benchmarks\\": "benchmarks/"
-    }
-  },
-  "config": {
-    "sort-packages": true,
-    "allow-plugins": {}
-  },
-  "scripts": {
-    "test": [
-      "@putenv XDEBUG_MODE=coverage",
-      "phpunit --coverage-text=build/coverage.txt --coverage-clover=build/clover.xml",
-      "php tools/coverage/check.php build/clover.xml"
+    "name": "mdgascar/mdg-utils",
+    "description": "Malagasy number words, Madagascar phone numbers, Ariary amounts and dates, from one shared spec. Zero dependencies.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "ariary",
+        "calendar",
+        "currency",
+        "date",
+        "madagascar",
+        "malagasy",
+        "numbers",
+        "phone",
+        "validation",
+        "words"
     ],
-    "cs": "php-cs-fixer check --diff",
-    "cs-fix": "php-cs-fixer fix",
-    "stan": "phpstan analyse --no-progress",
-    "md": "phpmd analyze src --format text --ruleset phpmd.xml",
-    "lint": [
-      "@composer validate --strict",
-      "@cs",
-      "@stan",
-      "@md",
-      "@mnd"
+    "homepage": "https://github.com/mdgascar/mdg-utils-php",
+    "support": {
+        "issues": "https://github.com/mdgascar/mdg-utils-php/issues",
+        "source": "https://github.com/mdgascar/mdg-utils-php",
+        "security": "https://github.com/mdgascar/mdg-utils-php/security/policy"
+    },
+    "authors": [
+        {
+            "name": "Mdgascar contributors",
+            "homepage": "https://github.com/mdgascar/mdg-utils-php/graphs/contributors"
+        }
     ],
-    "bench": "phpbench run --report=aggregate",
-    "mnd": "phpmnd src tests benchmarks tools --extensions=all --ignore-numbers=0,1,-1 --include-numeric-string --exclude-path=Words/Generated --exclude-path=Phone/Generated --exclude-path=Ariary/Generated --exclude-path=Date/Generated"
-  }
+    "require": {
+        "php": ">=8.3"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpbench/phpbench": "^1.7",
+        "phpmd/phpmd": "^3.0",
+        "phpstan/phpstan": "^2.3",
+        "phpstan/phpstan-strict-rules": "^2.1",
+        "phpunit/phpunit": "^12.5 || ^13.4",
+        "povils/phpmnd": "^3.6",
+        "symfony/yaml": "^7.4 || ^8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Mdgascar\\MdgUtils\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Mdgascar\\MdgUtils\\Tests\\": "tests/",
+            "Mdgascar\\MdgUtils\\Benchmarks\\": "benchmarks/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {}
+    },
+    "scripts": {
+        "test": [
+            "@putenv XDEBUG_MODE=coverage",
+            "phpunit --coverage-text=build/coverage.txt --coverage-clover=build/clover.xml",
+            "php tools/coverage/check.php build/clover.xml"
+        ],
+        "cs": "php-cs-fixer check --diff",
+        "cs-fix": "php-cs-fixer fix",
+        "stan": "phpstan analyse --no-progress",
+        "md": "phpmd analyze src --format text --ruleset phpmd.xml",
+        "lint": [
+            "@composer validate --strict",
+            "@cs",
+            "@stan",
+            "@md",
+            "@mnd",
+            "@style-check"
+        ],
+        "bench": "phpbench run --report=aggregate",
+        "mnd": "phpmnd src tests benchmarks tools --extensions=all --ignore-numbers=0,1,-1 --include-numeric-string --exclude-path=Words/Generated --exclude-path=Phone/Generated --exclude-path=Ariary/Generated --exclude-path=Date/Generated",
+        "style-check": "php tools/style-check/check.php"
+    }
 }

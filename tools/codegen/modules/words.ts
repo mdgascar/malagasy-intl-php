@@ -1,4 +1,4 @@
-// words: spec data → lookup tables → PHP files.
+/** words: spec data → lookup tables → PHP files. */
 import type { PhpOutput, Valued, Worded } from "./shared.ts";
 import { dataClass, ROOT_NAMESPACE } from "../emit.ts";
 
@@ -24,6 +24,7 @@ interface WordsData {
     readonly min: number;
     readonly maxTextLength: number;
     readonly maxWordsLength: number;
+    readonly maxReadDigits: number;
   };
 }
 
@@ -42,21 +43,24 @@ interface WordsTables {
   readonly minValue: number;
   readonly maxTextLength: number;
   readonly maxWordsLength: number;
+  readonly maxReadDigits: number;
   readonly ordinalFirst: string;
   readonly ordinalPrefix: string;
   readonly ordinalPrefixBeforeVowel: string;
   readonly vowels: readonly string[];
 }
 
-// A group word, the power of ten it stands for, and how many digits its count takes
-// (null for the largest group, whose count has no limit).
+/**
+ * A group word, the power of ten it stands for, and how many digits its count takes
+ * (null for the largest group, whose count has no limit).
+ */
 interface Scale {
   readonly word: string;
   readonly exponent: number;
   readonly countDigits: number | null;
 }
 
-// Place values of the digits each word table covers.
+/** Place values of the digits each word table covers. */
 const UNIT_STEP = 1;
 
 const TEN_STEP = 10;
@@ -145,6 +149,7 @@ function wordsTables(data: WordsData): WordsTables {
     minValue: data.limits.min,
     maxTextLength: data.limits.maxTextLength,
     maxWordsLength: data.limits.maxWordsLength,
+    maxReadDigits: data.limits.maxReadDigits,
     ordinalFirst: data.ordinals.first.word,
     ordinalPrefix: data.ordinals.prefix.word,
     ordinalPrefixBeforeVowel: data.ordinals.prefixBeforeVowel.word,
@@ -152,7 +157,7 @@ function wordsTables(data: WordsData): WordsTables {
   };
 }
 
-// countDigits null = no limit (the largest group).
+/** countDigits null = no limit (the largest group). */
 const SCALE_TYPE =
   "non-empty-list<array{word: string, exponent: int, countDigits: int|null}>";
 
@@ -232,8 +237,17 @@ export function emit(data: WordsData, source: string): PhpOutput[] {
             type: "int",
             value: tables.maxWordsLength,
           },
+          {
+            name: "MAX_READ_DIGITS",
+            type: "int",
+            value: tables.maxReadDigits,
+          },
           { name: "ORDINAL_FIRST", type: "string", value: tables.ordinalFirst },
-          { name: "ORDINAL_PREFIX", type: "string", value: tables.ordinalPrefix },
+          {
+            name: "ORDINAL_PREFIX",
+            type: "string",
+            value: tables.ordinalPrefix,
+          },
           {
             name: "ORDINAL_PREFIX_BEFORE_VOWEL",
             type: "string",

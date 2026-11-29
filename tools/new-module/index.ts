@@ -1,5 +1,7 @@
-// Scaffolds the PHP side of a module that already exists in spec/.
-// Usage: just new-module <name>   (lower-case, e.g. ariary)
+/**
+ * Scaffolds the PHP side of a module that already exists in spec/.
+ * Usage: just new-module <name>   (lower-case, e.g. ariary)
+ */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MODULES_DIR, ROOT_DIR } from "../lib/spec.ts";

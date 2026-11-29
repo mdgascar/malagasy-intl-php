@@ -1,13 +1,13 @@
 <?php
 
-// GENERATED — edit spec/ instead. Run `just codegen` to refresh.
+// GENERATED: edit spec/ instead. Run `just codegen` to refresh.
 
 declare(strict_types=1);
 
 namespace Mdgascar\MdgUtils\Date\Generated;
 
 /**
- * Lookup tables from spec/modules/date/data.yaml (spec 0.10.0).
+ * Lookup tables from spec/modules/date/data.yaml (spec 0.11.0).
  *
  * @internal
  */
@@ -78,6 +78,8 @@ final class Data
     public const int MAX_READ_LENGTH = 64;
 
     public const int MAX_TIME_READ_LENGTH = 128;
+
+    public const string DATE_TIME_PATTERN = '{1} {0}';
 
     public const string TIME_PREFIX = 'amin\'ny';
 

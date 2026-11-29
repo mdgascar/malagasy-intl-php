@@ -1,4 +1,4 @@
-// date: spec data → lookup tables → PHP files.
+/** date: spec data → lookup tables → PHP files. */
 import type { PhpOutput } from "./shared.ts";
 import {
   dataClass,
@@ -20,13 +20,17 @@ interface DateData {
     readonly abbreviation: string;
   }[];
   readonly styles: readonly { readonly id: string; readonly pattern: string }[];
+  readonly dateTime: { readonly pattern: string };
   readonly time: {
     readonly prefix: string;
     readonly after: string;
     readonly before: string;
     readonly more: string;
   };
-  readonly fractions: readonly { readonly minutes: number; readonly word: string }[];
+  readonly fractions: readonly {
+    readonly minutes: number;
+    readonly word: string;
+  }[];
   readonly dayParts: readonly {
     readonly from: number;
     readonly to: number;
@@ -52,6 +56,7 @@ interface DateTables {
   readonly minYear: number;
   readonly maxYear: number;
   readonly maxTimeReadLength: number;
+  readonly dateTimePattern: string;
   readonly time: DateData["time"];
   readonly fractions: Record<number, string>;
   readonly dayParts: readonly string[];
@@ -100,6 +105,7 @@ function dateTables(data: DateData): DateTables {
     maxYear: data.limits.maxYear,
     maxReadLength: data.limits.maxReadLength,
     maxTimeReadLength: data.limits.maxTimeReadLength,
+    dateTimePattern: data.dateTime.pattern,
     time: data.time,
     fractions: Object.fromEntries(
       data.fractions.map(({ minutes, word }) => [minutes, word]),
@@ -197,6 +203,11 @@ export function emit(data: DateData, source: string): PhpOutput[] {
             name: "MAX_TIME_READ_LENGTH",
             type: "int",
             value: tables.maxTimeReadLength,
+          },
+          {
+            name: "DATE_TIME_PATTERN",
+            type: "string",
+            value: tables.dateTimePattern,
           },
           { name: "TIME_PREFIX", type: "string", value: tables.time.prefix },
           { name: "TIME_AFTER", type: "string", value: tables.time.after },

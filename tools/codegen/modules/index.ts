@@ -1,4 +1,4 @@
-// Picks the emitter for a spec module; modules without one get a generic data constant.
+/** Picks the emitter for a spec module; modules without one get a generic data constant. */
 import type { PhpOutput } from "./shared.ts";
 import * as words from "./words.ts";
 import * as phone from "./phone.ts";

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use Mdgascar\MdgUtils\Date\DateStyle;
 use Mdgascar\MdgUtils\Date\MalagasyDate;
+use Mdgascar\MdgUtils\Date\MalagasyDateTime;
 use Mdgascar\MdgUtils\Date\MalagasyTime;
 use Mdgascar\MdgUtils\Date\NameWidth;
 
-// Arguments arrive untyped from YAML on purpose: wrong types fail with TypeError and unknown
-// style or width names with ValueError, which this port reports as INVALID_TYPE (docs/adr/0002).
+/**
+ * Arguments arrive untyped from YAML on purpose: wrong types fail with TypeError and unknown
+ * style or width names with ValueError, which this port reports as INVALID_TYPE (docs/adr/0002).
+ */
 $toDate = static fn(mixed $date): MalagasyDate => is_array($date)
     // @phpstan-ignore argument.type, argument.type, argument.type
     ? MalagasyDate::fromParts($date['year'], $date['month'], $date['day'])
@@ -44,5 +47,18 @@ return [
         $time = MalagasyTime::parse($text);
 
         return ['hour' => $time->hour, 'minute' => $time->minute];
+    },
+    'spellDateTime' => static function (mixed $value, ?string $style = null): string {
+        $dateTime = is_array($value)
+            ? MalagasyDateTime::fromParts(
+                // @phpstan-ignore argument.type, argument.type, argument.type
+                MalagasyDate::fromParts($value['year'], $value['month'], $value['day']),
+                // @phpstan-ignore argument.type, argument.type
+                MalagasyTime::fromParts($value['hour'], $value['minute']),
+            )
+            // @phpstan-ignore argument.type
+            : MalagasyDateTime::fromString($value);
+
+        return $dateTime->spell($style === null ? DateStyle::DEFAULT : DateStyle::from($style));
     },
 ];

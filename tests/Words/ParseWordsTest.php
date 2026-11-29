@@ -14,20 +14,28 @@ final class ParseWordsTest extends TestCase
 {
     private const int RANDOM_SEED = 2027;
     private const int FUZZ_RUNS = 300;
+    /** Spec rule 15: parse() reads up to 15 digits. */
+    private const int LARGEST_READ = 999_999_999_999_999;
+    private const string TOO_LARGE_WORDS = 'iray tapitrisa lavitrisa';
     private const int TWO_THOUSAND = 2000;
     private const string TWO_THOUSAND_DIGITS = '2000';
-    // Past the 4096-character limit.
+    /** Past the 4096-character limit. */
     private const int TOO_LONG_REPEATS = 1100;
 
     public function testReadsBackEveryNumberSpellWritesInBothSystems(): void
     {
         mt_srand(self::RANDOM_SEED);
         for ($run = 0; $run < self::FUZZ_RUNS; ++$run) {
-            $number = mt_rand(0, PHP_INT_MAX);
+            $number = mt_rand(0, self::LARGEST_READ);
             foreach (NumberSystem::cases() as $system) {
                 self::assertSame($number, NumberWords::parse(NumberWords::spell($number, $system))->value());
             }
         }
+    }
+
+    public function testThrowsOutOfRangeAboveFifteenDigits(): void
+    {
+        self::assertSame(ErrorCode::OutOfRange, NumberWords::safeParse(self::TOO_LARGE_WORDS)->error?->errorCode);
     }
 
     public function testSafeParseAndTryParseNeverThrow(): void

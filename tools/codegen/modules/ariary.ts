@@ -1,4 +1,4 @@
-// ariary: spec data → lookup tables → PHP files.
+/** ariary: spec data → lookup tables → PHP files. */
 import type { PhpOutput, Sourced } from "./shared.ts";
 import {
   dataClass,

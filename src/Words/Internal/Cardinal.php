@@ -110,7 +110,7 @@ final class Cardinal
         return self::join([self::belowHundred($unitWord, $units, $tens), Data::HUNDRED_WORDS[$hundreds]], $joiner);
     }
 
-    // 11–19 join with "ambin'ny"; other units join tens with "amby".
+    /** 11–19 join with "ambin'ny"; other units join tens with "amby". */
     private static function belowHundred(string $unitWord, int $units, int $tens): string
     {
         if ($tens === 1 && $units > 0) {

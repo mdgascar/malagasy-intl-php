@@ -19,22 +19,22 @@ final class NumberWordsTest extends TestCase
     private const string BROKEN_JOIN = '/ {2}|\b(sy|amby|faingo) \1\b|^ | $/';
     private const string DECIMAL_SEPARATOR = 'faingo';
     private const float NEGATIVE_DECIMAL = -0.5;
-    // Largest integer a float holds exactly (JavaScript's Number.MAX_SAFE_INTEGER).
+    /** Largest integer a float holds exactly (JavaScript's Number.MAX_SAFE_INTEGER). */
     private const int MAX_EXACT_FLOAT_INTEGER = 9_007_199_254_740_991;
-    // PHP_INT_MAX on 64-bit, beyond the shared vectors: 9 223 372 036 × 10⁹ + 854 775 807.
+    /** PHP_INT_MAX on 64-bit, beyond the shared vectors: 9 223 372 036 × 10⁹ + 854 775 807. */
     private const string PHP_INT_MAX_WORDS = 'fito sy valonjato sy dimy arivo sy fito alina sy fito hetsy sy efatra amby dimampolo amby valonjato tapitrisa sy enina amby telopolo amby roa arivo amby fito alina amby telo hetsy amby telo amby roapolo amby roanjato tapitrisa amby sivy lavitrisa lavitrisa';
 
-    // The same in the traditional system (rule 12), up to the derived 10¹⁸ name.
+    /** The same in the traditional system (rule 12), up to the derived 10¹⁸ name. */
     private const string PHP_INT_MAX_TRADITIONAL_WORDS = 'fito sy valonjato sy dimy arivo sy fito alina sy fito hetsy sy efatra tapitrisa sy dimy safatsiroa sy valo tsitamboisa sy enina lavitrisa sy telo alinkisa sy roa tsitokotsiforohana sy fito tsihitanoanoa sy telo safatsiroafaharoa sy telo tsitamboisafaharoa sy roa lavitrisafaharoa sy roa alinkisafaharoa sy sivy tsipesimpeseninafaharoa';
-    // Rule 13: a float this large keeps no decimals; text keeps them.
+    /** Rule 13: a float this large keeps no decimals; text keeps them. */
     private const string EXACT_TEXT = '2000000000000000.9';
     private const string EXACT_TEXT_WORDS = 'roa tapitrisa lavitrisa faingo sivy';
     private const int TEN_TO_THE_16 = 10_000_000_000_000_000;
     private const int TEN_TO_THE_17 = 100_000_000_000_000_000;
     private const int TEN_TO_THE_18 = 1_000_000_000_000_000_000;
-    // Traditional groups, split on the joiner between groups.
+    /** Traditional groups, split on the joiner between groups. */
     private const string GROUP_JOINER = ' sy ';
-    // A tens, hundreds or thousand word right before a power name: a count above 9.
+    /** A tens, hundreds or thousand word right before a power name: a count above 9. */
     private const string COUNT_ABOVE_NINE = '/(polo|folo|zato|jato|arivo) (alina|hetsy|tapitrisa|safatsiroa|tsitamboisa|lavitrisa|alinkisa|tsipesimpesenina|tsitokotsiforohana|tsihitanoanoa)(faharoa)?$/';
 
     public function testReturnsWordsForRandomIntegers(): void

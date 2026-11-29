@@ -21,12 +21,12 @@ final class NumberWords
     private const string ONE = '1';
     private const string ZERO_DIGIT = '0';
     private const string DECIMAL_POINT = '.';
-    // Rule 13: ASCII digits, then optionally a point and more digits. Nothing else.
+    /** Rule 13: ASCII digits, then optionally a point and more digits. Nothing else. */
     private const string DECIMAL_TEXT = '/^(?<whole>[0-9]+)(?:\.(?<decimals>[0-9]+))?$/D';
     private const string DIGIT_TEXT = '/^[0-9]+$/D';
     private const string SPACES = '/[\s\p{Zs}]+/u';
     private const string APOSTROPHES = "/[\u{2018}\u{2019}\u{02BC}`\u{00B4}]/u";
-    // Older spellings of "ambin'ny" (dictionary: "ambin' ny"; Assimil: "amby ny").
+    /** Older spellings of "ambin'ny" (dictionary: "ambin' ny"; Assimil: "amby ny"). */
     private const string SPLIT_AMBINNY = "/\\bambin' ny\\b|\\bamby ny\\b/u";
 
     /**
@@ -91,7 +91,7 @@ final class NumberWords
         return self::words($parts[0], $parts[1] ?? null, $system);
     }
 
-    // The whole digits, then "faingo" and the decimals when there are any.
+    /** The whole digits, then "faingo" and the decimals when there are any. */
     private static function words(string $whole, ?string $decimals, NumberSystem $system): string
     {
         return Cardinal::parts($whole, $decimals, $system);
@@ -147,7 +147,7 @@ final class NumberWords
      * `NumberWords::parse('folo lavitrisa lavitrisa')->digits` is `'10000000000000000000'`.
      *
      * @throws MdgUtilsException with `ErrorCode::InvalidFormat` for words `spell()` does not
-     *                          write, `ErrorCode::Ambiguous` for the rare words two numbers share
+     *                          write, `ErrorCode::OutOfRange` above 15 digits
      */
     public static function parse(string $text): ExactNumber
     {
@@ -190,14 +190,31 @@ final class NumberWords
         $words = self::normalise($text);
         $readings = self::spelledReadings($words);
 
-        return match (\count($readings)) {
-            0 => new MdgUtilsException(ErrorCode::InvalidFormat, 'Expected Malagasy number words, as spell() writes them.'),
-            1 => ExactNumber::fromDigits($readings[0]),
-            default => new MdgUtilsException(ErrorCode::Ambiguous, 'These words read as ' . implode(' and as ', $readings) . '.'),
-        };
+        if ($readings === []) {
+            return new MdgUtilsException(ErrorCode::InvalidFormat, 'Expected Malagasy number words, as spell() writes them.');
+        }
+        foreach ($readings as $reading) {
+            if (!self::isReadable($reading)) {
+                return new MdgUtilsException(ErrorCode::OutOfRange, \sprintf('parse() reads up to %d digits before and after faingo.', Data::MAX_READ_DIGITS));
+            }
+        }
+
+        return ExactNumber::fromDigits($readings[0]);
     }
 
-    // Case, apostrophes, spacing and older spellings do not change the number.
+    /** Rule 15: a whole part or decimals longer than this may be written the same for two numbers. */
+    private static function isReadable(string $digits): bool
+    {
+        foreach (explode(self::DECIMAL_POINT, $digits) as $part) {
+            if (\strlen($part) > Data::MAX_READ_DIGITS) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** Case, apostrophes, spacing and older spellings do not change the number. */
     private static function normalise(string $text): string
     {
         $words = mb_strtolower(trim((string) preg_replace(self::SPACES, ' ', $text)));

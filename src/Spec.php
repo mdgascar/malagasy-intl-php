@@ -1,6 +1,6 @@
 <?php
 
-// GENERATED — edit spec/ instead. Run `just codegen` to refresh.
+// GENERATED: edit spec/ instead. Run `just codegen` to refresh.
 
 declare(strict_types=1);
 
@@ -11,5 +11,5 @@ namespace Mdgascar\MdgUtils;
  */
 final class Spec
 {
-    public const string VERSION = '0.10.0';
+    public const string VERSION = '0.11.0';
 }

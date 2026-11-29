@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
-// PHPUnit has no coverage threshold option, so CI fails here below 100% of statements and
-// methods (handbook: 100% coverage on library code).
+/**
+ * PHPUnit has no coverage threshold option, so CI fails here below 100% of statements and
+ * methods (handbook: 100% coverage on library code).
+ */
 
 $file = $argv[1] ?? 'build/clover.xml';
 $xml = simplexml_load_file($file);

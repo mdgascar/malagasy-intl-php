@@ -5,7 +5,7 @@
 
 Malagasy number words, Madagascar phone numbers, Ariary amounts and dates for PHP. Zero dependencies, PHP 8.3+.
 
-Implements spec 0.10.0.
+Implements spec 0.11.0.
 
 **Docs and live playground (run PHP in your browser):** [mdgascar.github.io/mdg-utils-docs](https://mdgascar.github.io/mdg-utils-docs/docs/installation/using-composer/)
 
@@ -79,11 +79,13 @@ Nothing is ever rounded: `amount()` throws `ErrorCode::PrecisionLoss` when an in
 cannot hold every digit; `digits` always has them.
 
 ```php
+
 ```
 
 ```php
 use Mdgascar\MdgUtils\Date\DateStyle;
 use Mdgascar\MdgUtils\Date\MalagasyDate;
+use Mdgascar\MdgUtils\Date\MalagasyDateTime;
 use Mdgascar\MdgUtils\Date\MalagasyTime;
 
 MalagasyDate::fromString('2026-11-23')->format();                // '23 Novambra 2026'
@@ -91,6 +93,7 @@ MalagasyDate::fromString('2026-11-23')->format(DateStyle::Full); // 'Alatsinainy
 MalagasyDate::fromDateTime(new DateTimeImmutable())->format(DateStyle::Numeric);
 MalagasyDate::parse('23 Novambra 2026')->month;                  // 11
 MalagasyTime::fromString('14:30')->spell();                      // "amin'ny roa sy sasany tolakandro"
+MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra 2026 amin'ny roa sy sasany tolakandro"
 MalagasyDate::monthName(6);                                      // 'Jona'
 ```
 
@@ -102,6 +105,14 @@ Rules, sources and recorded disagreements:
 [phone](https://github.com/mdgascar/mdg-utils-spec/blob/dev/modules/phone/README.md),
 [ariary](https://github.com/mdgascar/mdg-utils-spec/blob/dev/modules/ariary/README.md),
 [date](https://github.com/mdgascar/mdg-utils-spec/blob/dev/modules/date/README.md).
+
+## Requirements
+
+PHP 8.3, 8.4 or 8.5, with no extension beyond the defaults and no dependencies. Any framework or
+plain PHP; for Laravel and Symfony see
+[mdg-utils-laravel](https://github.com/mdgascar/mdg-utils-laravel) and
+[mdg-utils-bundle](https://github.com/mdgascar/mdg-utils-bundle). Full list:
+[Supported versions](https://mdgascar.github.io/mdg-utils-docs/docs/supported-versions/).
 
 ## Contributing
 

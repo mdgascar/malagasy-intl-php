@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
-// Generated files are written in PER-CS style by tools/codegen and never reformatted,
-// so the codegen drift check compares exactly what the generator prints.
+/**
+ * Generated files are written in PER-CS style by tools/codegen and never reformatted,
+ * so the codegen drift check compares exactly what the generator prints.
+ */
 $finder = (new PhpCsFixer\Finder())
     ->in([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/benchmarks', __DIR__ . '/tools'])
-    ->notContains('// GENERATED — edit spec/ instead');
+    ->notContains('// GENERATED: edit spec/ instead');
 
 return (new PhpCsFixer\Config())
     ->setRiskyAllowed(true)

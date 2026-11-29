@@ -24,8 +24,10 @@ final readonly class MalagasyTime
     private const int HOURS_PER_DAY = 24;
     private const int HOURS_ON_THE_CLOCK = 12;
     private const int MINUTES_PER_HOUR = 60;
-    // Rule 7: up to a third of an hour the minutes follow the hour with "sy"; around the half
-    // hour they count from "sasany"; from 40 they count down to the next hour with "latsaka".
+    /**
+     * Rule 7: up to a third of an hour the minutes follow the hour with "sy"; around the half
+     * hour they count from "sasany"; from 40 they count down to the next hour with "latsaka".
+     */
     private const int LAST_MINUTE_AFTER = 20;
     private const int HALF_HOUR = 30;
     private const string TIME_TEXT = '/^(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])$/D';
@@ -151,7 +153,7 @@ final readonly class MalagasyTime
         };
     }
 
-    // A number of minutes in words: its own word (fahefany, fahatelony, sasany), or counted.
+    /** A number of minutes in words: its own word (fahefany, fahatelony, sasany), or counted. */
     private static function minuteWords(int $minutes): string
     {
         return Data::TIME_FRACTIONS[$minutes] ?? NumberWords::spell($minutes);
@@ -167,7 +169,7 @@ final readonly class MalagasyTime
             ?? new MdgUtilsException(ErrorCode::InvalidFormat, "Expected a time such as amin'ny roa sy sasany tolakandro.");
     }
 
-    // Case, apostrophes and spacing do not change the time, and "amin'ny" may be left out.
+    /** Case, apostrophes and spacing do not change the time, and "amin'ny" may be left out. */
     private static function normalise(string $text): string
     {
         $words = mb_strtolower(trim((string) preg_replace(self::SPACES, ' ', $text)));
