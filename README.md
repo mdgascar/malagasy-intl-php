@@ -5,7 +5,7 @@
 
 Malagasy number words, Madagascar phone numbers, Ariary amounts and dates for PHP. Zero dependencies, PHP 8.3+.
 
-Implements spec 0.13.0.
+Implements spec 0.14.0.
 
 **Docs and live playground (run PHP in your browser):** [mdgascar.github.io/malagasy-intl-docs](https://mdgascar.github.io/malagasy-intl-docs/docs/installation/using-composer/)
 
@@ -69,6 +69,7 @@ Ariary::parse('1.500 Ar')->amount();          // 1500
 Ariary::parse('1 500,50 Ar')->amount();       // 1500.5
 Ariary::parse('1 500,50 Ar')->digits;         // '1500.5' (exact text)
 Ariary::parse('1,500.50', Grouping::Comma, DecimalSeparator::Dot)->amount(); // 1500.5 (opt-in)
+Ariary::parse('1.5', Grouping::None, DecimalSeparator::Dot)->amount(); // 1.5 (strict: digits and one decimal mark)
 Ariary::safeParse('1.5')->error?->errorCode;  // ErrorCode::InvalidFormat
 Ariary::fromInt(1500)->spell();               // 'dimanjato sy arivo ariary'
 Ariary::fromFmg(7501)->amount();              // 1500.2
