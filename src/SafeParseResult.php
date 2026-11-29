@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils;
+namespace Mdgascar\MalagasyIntl;
 
 /**
  * Outcome of a `safeParse()` call: either the parsed value in `data`, or the rejection in
- * `error` with its `errorCode`. Never throws. Same shape as `SafeParseResult` in mdg-utils-js.
+ * `error` with its `errorCode`. Never throws. Same shape as `SafeParseResult` in malagasy-intl-js.
  *
  * Example:
  *
@@ -24,7 +24,7 @@ final readonly class SafeParseResult
     private function __construct(
         public bool $success,
         public ?object $data,
-        public ?MdgUtilsException $error,
+        public ?MalagasyIntlException $error,
     ) {}
 
     /**
@@ -46,7 +46,7 @@ final readonly class SafeParseResult
      *
      * @return self<never>
      */
-    public static function failure(MdgUtilsException $error): self
+    public static function failure(MalagasyIntlException $error): self
     {
         /** @var self<never> $failure */
         $failure = new self(false, null, $error);

@@ -1,12 +1,12 @@
 /** ariary: spec data → lookup tables → PHP files. */
-import type { PhpOutput, Sourced } from "./shared.ts";
+import type { PhpOutput, Sourced } from "./spec-entries.ts";
 import {
   dataClass,
   pascalCase,
   phpFile,
   phpLiteral,
   ROOT_NAMESPACE,
-} from "../emit.ts";
+} from "../emit-literals.ts";
 
 interface AriaryData {
   readonly currency: {
@@ -161,9 +161,10 @@ export function emit(data: AriaryData, source: string): PhpOutput[] {
   const tables = ariaryTables(data);
   return [
     {
-      path: "Ariary/Generated/Data.php",
+      path: "Ariary/Generated/CurrencyFormat.php",
       source: dataClass(
         `${ROOT_NAMESPACE}\\Ariary\\Generated`,
+        "CurrencyFormat",
         [
           {
             name: "CURRENCY_SYMBOL",

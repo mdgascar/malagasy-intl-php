@@ -1,12 +1,12 @@
-/** The generated files shared by every module: src/ErrorCode.php and src/Spec.php. */
-import type { ErrorDefinition } from "../lib/spec.ts";
+/** The generated files shared by every module: src/ErrorCode.php and src/SpecVersion.php. */
+import type { ErrorDefinition } from "../lib/spec-files.ts";
 import {
   INDENT,
   ROOT_NAMESPACE,
   constantCase,
   phpFile,
   phpString,
-} from "./emit.ts";
+} from "./emit-literals.ts";
 
 export function errorCodeFile(errors: readonly ErrorDefinition[]): string {
   const cases = errors.map(
@@ -15,13 +15,13 @@ export function errorCodeFile(errors: readonly ErrorDefinition[]): string {
   );
   return phpFile(
     ROOT_NAMESPACE,
-    `/**\n * Error code shared by every mdg-utils language port.\n */\nenum ErrorCode: string\n{\n${cases.join("\n\n")}\n}`,
+    `/**\n * Error code shared by every malagasy-intl language port.\n */\nenum ErrorCode: string\n{\n${cases.join("\n\n")}\n}`,
   );
 }
 
 export function specFile(specVersion: string): string {
   return phpFile(
     ROOT_NAMESPACE,
-    `/**\n * The shared spec this package implements.\n */\nfinal class Spec\n{\n${INDENT}public const string VERSION = ${phpString(specVersion)};\n}`,
+    `/**\n * The shared spec this package implements.\n */\nfinal class SpecVersion\n{\n${INDENT}public const string VERSION = ${phpString(specVersion)};\n}`,
   );
 }

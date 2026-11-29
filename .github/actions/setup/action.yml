@@ -1,4 +1,4 @@
-name: Set up mdg-utils-php codegen
+name: Set up malagasy-intl-php codegen
 description: Install pnpm, Node.js and dependencies from the lockfile.
 inputs:
   node-version:

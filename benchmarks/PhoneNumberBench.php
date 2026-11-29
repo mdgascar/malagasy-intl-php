@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils\Benchmarks;
+namespace Mdgascar\MalagasyIntl\Benchmarks;
 
-use Mdgascar\MdgUtils\Phone\PhoneNumber;
-use Mdgascar\MdgUtils\Phone\PhoneNumberFormat;
+use Mdgascar\MalagasyIntl\PhoneNumber\PhoneNumber;
+use Mdgascar\MalagasyIntl\PhoneNumber\PhoneNumberFormat;
 
 final class PhoneNumberBench
 {

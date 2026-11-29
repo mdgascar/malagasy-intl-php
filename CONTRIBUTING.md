@@ -1,4 +1,4 @@
-# Contributing to mdg-utils-php
+# Contributing to malagasy-intl-php
 
 The [organisation guide](https://github.com/mdgascar/.github/blob/main/CONTRIBUTING.md)
 and [Code of Conduct](https://github.com/mdgascar/.github/blob/main/CODE_OF_CONDUCT.md)
@@ -6,15 +6,15 @@ apply too.
 
 ## Spec first
 
-Data and test vectors live in [mdg-utils-spec](https://github.com/mdgascar/mdg-utils-spec).
+Data and test vectors live in [malagasy-intl-spec](https://github.com/mdgascar/malagasy-intl-spec).
 Change them there first. Once the spec is released, Renovate opens a PR here that bumps the
 `spec/` submodule; push the code change to that PR until `just ci` passes.
 
 ## Set up
 
 ```sh
-git clone --recurse-submodules https://github.com/mdgascar/mdg-utils-php.git
-cd mdg-utils-php
+git clone --recurse-submodules https://github.com/mdgascar/malagasy-intl-php.git
+cd malagasy-intl-php
 just setup
 ```
 
@@ -25,11 +25,11 @@ and [just](https://just.systems).
 
 ```text
 src/<Module>/              public API; src/<Module>/Generated/ comes from codegen
-src/{ErrorCode,Spec}.php   generated; MdgUtilsException.php is hand-written
+src/{ErrorCode,Spec}.php   generated; MalagasyIntlException.php is hand-written
 tests/<Module>/            unit tests, mirroring src/
 tests/Conformance/         runs every spec vector; functions/ maps spec names to the PHP API
 benchmarks/                phpbench
-spec/                      mdg-utils-spec, git submodule (read-only here)
+spec/                      malagasy-intl-spec, git submodule (read-only here)
 tools/                     codegen, new-module (Node, dev only), coverage gate
 docs/                      coding handbook
 ```

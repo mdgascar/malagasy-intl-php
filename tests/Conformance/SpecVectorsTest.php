@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils\Tests\Conformance;
+namespace Mdgascar\MalagasyIntl\Tests\Conformance;
 
-use Mdgascar\MdgUtils\MdgUtilsException;
+use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
@@ -61,7 +61,7 @@ final class SpecVectorsTest extends TestCase
     {
         try {
             $call();
-        } catch (MdgUtilsException $exception) {
+        } catch (MalagasyIntlException $exception) {
             return $exception->errorCode->value;
         } catch (\TypeError|\ValueError) {
             return 'INVALID_TYPE';

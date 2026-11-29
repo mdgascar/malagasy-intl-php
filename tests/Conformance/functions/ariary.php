@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Mdgascar\MdgUtils\Ariary\Ariary;
-use Mdgascar\MdgUtils\Ariary\CurrencyDisplay;
-use Mdgascar\MdgUtils\Ariary\DecimalSeparator;
-use Mdgascar\MdgUtils\Ariary\Grouping;
-use Mdgascar\MdgUtils\Ariary\SymbolPosition;
-use Mdgascar\MdgUtils\Words\NumberSystem;
+use Mdgascar\MalagasyIntl\Ariary\Ariary;
+use Mdgascar\MalagasyIntl\Ariary\CurrencyDisplay;
+use Mdgascar\MalagasyIntl\Ariary\DecimalSeparator;
+use Mdgascar\MalagasyIntl\Ariary\Grouping;
+use Mdgascar\MalagasyIntl\Ariary\SymbolPosition;
+use Mdgascar\MalagasyIntl\NumberWords\NumberSystem;
 
 /**
  * Spec options → PHP enums. Unknown names raise ValueError, which this port reports as

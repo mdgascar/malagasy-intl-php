@@ -1,10 +1,30 @@
 # Changelog
 
-`mdgascar/mdg-utils` uses the same version number as the `@mdgascar/*` JavaScript
+`mdgascar/malagasy-intl` (formerly `mdgascar/mdg-utils`) uses the same version number as the `@mdgascar/*` JavaScript
 packages: the same version means the same behaviour. Merging `dev` into `main` tags the
 version in the first heading below and creates the GitHub release; Packagist picks up the tag.
 What changed in the behaviour itself is in the
-[spec changelog](https://mdgascar.github.io/mdg-utils-docs/docs/changelog/).
+[spec changelog](https://mdgascar.github.io/malagasy-intl-docs/docs/changelog/).
+
+## 0.13.0
+
+Implements spec 0.12.0. **Breaking: renamed** so each name says what it does. No behaviour
+changes.
+
+| Before                                   | Now                                              |
+| ---------------------------------------- | ------------------------------------------------ |
+| Composer `mdgascar/mdg-utils`            | `mdgascar/malagasy-intl`                         |
+| namespace `Mdgascar\MdgUtils`            | `Mdgascar\MalagasyIntl`                          |
+| `Mdgascar\MdgUtils\Words\…`              | `Mdgascar\MalagasyIntl\NumberWords\…`            |
+| `Mdgascar\MdgUtils\Phone\…`              | `Mdgascar\MalagasyIntl\PhoneNumber\…`            |
+| `Mdgascar\MdgUtils\Date\…`               | `Mdgascar\MalagasyIntl\DateTime\…`               |
+| `MdgUtilsException`                      | `MalagasyIntlException`                          |
+| `Spec::VERSION`                          | `SpecVersion::VERSION`                           |
+
+Class, method and enum names inside the modules stay the same (`NumberWords::spell`,
+`PhoneNumber::parse`, `Ariary::fromInt`, `MalagasyDate::format`). To upgrade, run
+`composer remove mdgascar/mdg-utils && composer require mdgascar/malagasy-intl`, then replace
+the namespaces in your `use` lines.
 
 ## 0.12.0
 

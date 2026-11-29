@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils\Benchmarks;
+namespace Mdgascar\MalagasyIntl\Benchmarks;
 
-use Mdgascar\MdgUtils\Words\NumberWords;
+use Mdgascar\MalagasyIntl\NumberWords\NumberWords;
 
 final class NumberWordsBench
 {

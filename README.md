@@ -1,20 +1,20 @@
-# mdg-utils-php
+# malagasy-intl-php
 
-[![CI](https://github.com/mdgascar/mdg-utils-php/actions/workflows/ci.yml/badge.svg)](https://github.com/mdgascar/mdg-utils-php/actions/workflows/ci.yml)
-[![Packagist](https://img.shields.io/packagist/v/mdgascar/mdg-utils)](https://packagist.org/packages/mdgascar/mdg-utils)
+[![CI](https://github.com/mdgascar/malagasy-intl-php/actions/workflows/ci.yml/badge.svg)](https://github.com/mdgascar/malagasy-intl-php/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/mdgascar/malagasy-intl)](https://packagist.org/packages/mdgascar/malagasy-intl)
 
 Malagasy number words, Madagascar phone numbers, Ariary amounts and dates for PHP. Zero dependencies, PHP 8.3+.
 
-Implements spec 0.11.0.
+Implements spec 0.12.0.
 
-**Docs and live playground (run PHP in your browser):** [mdgascar.github.io/mdg-utils-docs](https://mdgascar.github.io/mdg-utils-docs/docs/installation/using-composer/)
+**Docs and live playground (run PHP in your browser):** [mdgascar.github.io/malagasy-intl-docs](https://mdgascar.github.io/malagasy-intl-docs/docs/installation/using-composer/)
 
-Data and test vectors come from [mdg-utils-spec](https://github.com/mdgascar/mdg-utils-spec),
+Data and test vectors come from [malagasy-intl-spec](https://github.com/mdgascar/malagasy-intl-spec),
 included as a git submodule at `spec/`. The JavaScript port is
-[mdg-utils-js](https://github.com/mdgascar/mdg-utils-js).
+[malagasy-intl-js](https://github.com/mdgascar/malagasy-intl-js).
 
 ```sh
-composer require mdgascar/mdg-utils
+composer require mdgascar/malagasy-intl
 ```
 
 `NumberWords::spell()` takes an int, a float or decimal text, and keeps each as it is:
@@ -23,8 +23,8 @@ the library anyway: other methods take an `int`, and without it PHP quietly turn
 as `2.5` into `2` before the library sees it.
 
 ```php
-use Mdgascar\MdgUtils\Words\NumberSystem;
-use Mdgascar\MdgUtils\Words\NumberWords;
+use Mdgascar\MalagasyIntl\NumberWords\NumberSystem;
+use Mdgascar\MalagasyIntl\NumberWords\NumberWords;
 
 NumberWords::spell(21);   // 'iraika amby roapolo'
 NumberWords::spell(2026); // 'enina amby roapolo sy roa arivo'
@@ -40,8 +40,8 @@ NumberWords::spell(30_000_000, NumberSystem::Traditional); // 'telo safatsiroa'
 ```
 
 ```php
-use Mdgascar\MdgUtils\Phone\PhoneNumber;
-use Mdgascar\MdgUtils\Phone\PhoneNumberFormat;
+use Mdgascar\MalagasyIntl\PhoneNumber\PhoneNumber;
+use Mdgascar\MalagasyIntl\PhoneNumber\PhoneNumberFormat;
 
 $phone = PhoneNumber::parse('034 12 345 67');
 $phone->e164;                                     // '+261341234567'
@@ -56,10 +56,10 @@ PhoneNumber::parse('020 22 421 19')->area?->name; // 'Antananarivo' (fixed line)
 ```
 
 ```php
-use Mdgascar\MdgUtils\Ariary\Ariary;
-use Mdgascar\MdgUtils\Ariary\CurrencyDisplay;
-use Mdgascar\MdgUtils\Ariary\DecimalSeparator;
-use Mdgascar\MdgUtils\Ariary\Grouping;
+use Mdgascar\MalagasyIntl\Ariary\Ariary;
+use Mdgascar\MalagasyIntl\Ariary\CurrencyDisplay;
+use Mdgascar\MalagasyIntl\Ariary\DecimalSeparator;
+use Mdgascar\MalagasyIntl\Ariary\Grouping;
 
 Ariary::fromInt(1500)->format();              // 'Ar 1 500' (no-break spaces, never a comma)
 Ariary::fromFloat(1500.5)->format();          // 'Ar 1 500,5' (decimal comma)
@@ -83,10 +83,10 @@ cannot hold every digit; `digits` always has them.
 ```
 
 ```php
-use Mdgascar\MdgUtils\Date\DateStyle;
-use Mdgascar\MdgUtils\Date\MalagasyDate;
-use Mdgascar\MdgUtils\Date\MalagasyDateTime;
-use Mdgascar\MdgUtils\Date\MalagasyTime;
+use Mdgascar\MalagasyIntl\DateTime\DateStyle;
+use Mdgascar\MalagasyIntl\DateTime\MalagasyDate;
+use Mdgascar\MalagasyIntl\DateTime\MalagasyDateTime;
+use Mdgascar\MalagasyIntl\DateTime\MalagasyTime;
 
 MalagasyDate::fromString('2026-11-23')->format();                // '23 Novambra 2026'
 MalagasyDate::fromString('2026-11-23')->format(DateStyle::Full); // 'Alatsinainy 23 Novambra 2026'
@@ -97,26 +97,26 @@ MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra
 MalagasyDate::monthName(6);                                      // 'Jona'
 ```
 
-Errors throw `Mdgascar\MdgUtils\MdgUtilsException`; check `$exception->errorCode`
-(`ErrorCode::OutOfRange`, …), which is the same code in every mdg-utils language.
+Errors throw `Mdgascar\MalagasyIntl\MalagasyIntlException`; check `$exception->errorCode`
+(`ErrorCode::OutOfRange`, …), which is the same code in every malagasy-intl language.
 
 Rules, sources and recorded disagreements:
-[words](https://github.com/mdgascar/mdg-utils-spec/blob/dev/modules/words/README.md),
-[phone](https://github.com/mdgascar/mdg-utils-spec/blob/dev/modules/phone/README.md),
-[ariary](https://github.com/mdgascar/mdg-utils-spec/blob/dev/modules/ariary/README.md),
-[date](https://github.com/mdgascar/mdg-utils-spec/blob/dev/modules/date/README.md).
+[words](https://github.com/mdgascar/malagasy-intl-spec/blob/dev/modules/number-words/README.md),
+[phone](https://github.com/mdgascar/malagasy-intl-spec/blob/dev/modules/phone-number/README.md),
+[ariary](https://github.com/mdgascar/malagasy-intl-spec/blob/dev/modules/ariary/README.md),
+[date](https://github.com/mdgascar/malagasy-intl-spec/blob/dev/modules/date-time/README.md).
 
 ## Requirements
 
 PHP 8.3, 8.4 or 8.5, with no extension beyond the defaults and no dependencies. Any framework or
 plain PHP; for Laravel and Symfony see
-[mdg-utils-laravel](https://github.com/mdgascar/mdg-utils-laravel) and
-[mdg-utils-bundle](https://github.com/mdgascar/mdg-utils-bundle). Full list:
-[Supported versions](https://mdgascar.github.io/mdg-utils-docs/docs/supported-versions/).
+[malagasy-intl-laravel](https://github.com/mdgascar/malagasy-intl-laravel) and
+[malagasy-intl-symfony](https://github.com/mdgascar/malagasy-intl-symfony). Full list:
+[Supported versions](https://mdgascar.github.io/malagasy-intl-docs/docs/supported-versions/).
 
 ## Contributing
 
-Data or vector changes go to [mdg-utils-spec](https://github.com/mdgascar/mdg-utils-spec)
+Data or vector changes go to [malagasy-intl-spec](https://github.com/mdgascar/malagasy-intl-spec)
 first. Code changes: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License

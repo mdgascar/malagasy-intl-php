@@ -4,7 +4,7 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils\Ariary;
+namespace Mdgascar\MalagasyIntl\Ariary;
 
 /**
  * Decimal separator for formatting and reading amounts. Madagascar uses a comma; `Dot` is
