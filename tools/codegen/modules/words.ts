@@ -25,7 +25,6 @@ interface WordsData {
     readonly maxTextLength: number;
     readonly maxWordsLength: number;
     readonly maxReadDigits: number;
-    readonly maxReadDigits: number;
   };
 }
 
