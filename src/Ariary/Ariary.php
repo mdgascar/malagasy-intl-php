@@ -51,7 +51,7 @@ final readonly class Ariary
      */
     public static function fromInt(int $amount): self
     {
-        return new self(self::checked($amount));
+        return new self(self::digitsOfNumber($amount));
     }
 
     /**
@@ -64,7 +64,7 @@ final readonly class Ariary
      */
     public static function fromText(string $amount): self
     {
-        return new self(self::checkedText($amount));
+        return new self(self::digitsOfText($amount));
     }
 
     /**
@@ -77,7 +77,7 @@ final readonly class Ariary
      */
     public function amount(): int|float
     {
-        return self::exactNumber($this->digits);
+        return self::toExactNumber($this->digits);
     }
 
     /**
@@ -90,7 +90,7 @@ final readonly class Ariary
      */
     public static function fromFloat(float $amount): self
     {
-        return new self(self::checked($amount));
+        return new self(self::digitsOfNumber($amount));
     }
 
     /**
@@ -107,7 +107,7 @@ final readonly class Ariary
      */
     public static function parse(string $text, ?Grouping $grouping = null, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): self
     {
-        $amount = self::read($text, $grouping, $decimal);
+        $amount = self::parseText($text, $grouping, $decimal);
         if ($amount instanceof MalagasyIntlException) {
             throw $amount;
         }
@@ -137,7 +137,7 @@ final readonly class Ariary
         if (!\is_string($text)) {
             return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the amount as a string.'));
         }
-        $amount = self::read($text, $grouping, $decimal);
+        $amount = self::parseText($text, $grouping, $decimal);
 
         return $amount instanceof MalagasyIntlException ? SafeParseResult::failure($amount) : SafeParseResult::success($amount);
     }
@@ -155,7 +155,7 @@ final readonly class Ariary
      */
     public static function fromFmg(int|float|string $francs): self
     {
-        return new self(ExactDecimal::divide(self::anyDigits($francs), CurrencyFormat::FRANC_DIVISION_FACTOR));
+        return new self(ExactDecimal::divide(self::digitsOfInput($francs), CurrencyFormat::FRANC_DIVISION_FACTOR));
     }
 
     /**
@@ -168,7 +168,7 @@ final readonly class Ariary
      */
     public static function formatFmg(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::Before, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): string
     {
-        return self::layOut(self::anyDigits($francs), CurrencyFormat::FRANC_SYMBOL, $position, self::separators($grouping, $decimal));
+        return self::assembleAmountText(self::digitsOfInput($francs), CurrencyFormat::FRANC_SYMBOL, $position, self::separatorCharacters($grouping, $decimal));
     }
 
     /**
@@ -180,7 +180,7 @@ final readonly class Ariary
      */
     public static function formatFmgCode(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::Before, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): string
     {
-        return self::layOut(self::anyDigits($francs), CurrencyFormat::FRANC_CODE, $position, self::separators($grouping, $decimal));
+        return self::assembleAmountText(self::digitsOfInput($francs), CurrencyFormat::FRANC_CODE, $position, self::separatorCharacters($grouping, $decimal));
     }
 
     /**
@@ -196,7 +196,7 @@ final readonly class Ariary
     {
         $symbol = $currency === CurrencyDisplay::Code ? CurrencyFormat::CURRENCY_CODE : CurrencyFormat::CURRENCY_SYMBOL;
 
-        return self::layOut($this->digits, $symbol, $position, self::separators($grouping, $decimal));
+        return self::assembleAmountText($this->digits, $symbol, $position, self::separatorCharacters($grouping, $decimal));
     }
 
     /**
@@ -209,7 +209,7 @@ final readonly class Ariary
     {
         $parts = explode(self::POINT, $this->digits);
 
-        return CardinalSpeller::parts($parts[0], $parts[1] ?? null, $system) . ' ' . CurrencyFormat::CURRENCY_WORD;
+        return CardinalSpeller::spellWholeAndDecimals($parts[0], $parts[1] ?? null, $system) . ' ' . CurrencyFormat::CURRENCY_WORD;
     }
 
     /**
@@ -237,7 +237,7 @@ final readonly class Ariary
      */
     public function toFmg(): int|float
     {
-        return self::exactNumber($this->toFmgDigits());
+        return self::toExactNumber($this->toFmgDigits());
     }
 
     /**
@@ -250,17 +250,17 @@ final readonly class Ariary
         return ExactDecimal::multiply($this->digits, CurrencyFormat::FRANCS_PER_ARIARY);
     }
 
-    private static function read(string $text, ?Grouping $grouping, DecimalSeparator $decimal): self|MalagasyIntlException
+    private static function parseText(string $text, ?Grouping $grouping, DecimalSeparator $decimal): self|MalagasyIntlException
     {
         if ($grouping?->separator() === $decimal->separator()) {
-            return self::sameSeparators();
+            return self::sameSeparatorsError();
         }
-        $digits = TypedAmountParser::read($text, $grouping?->separator(), $decimal->separator());
+        $digits = TypedAmountParser::parseDigits($text, $grouping?->separator(), $decimal->separator());
 
-        return $digits instanceof MalagasyIntlException ? $digits : new self(ExactDecimal::canonical($digits));
+        return $digits instanceof MalagasyIntlException ? $digits : new self(ExactDecimal::canonicalise($digits));
     }
 
-    private static function exactNumber(string $digits): int|float
+    private static function toExactNumber(string $digits): int|float
     {
         return ExactDecimal::toNumber($digits) ?? throw new MalagasyIntlException(
             ErrorCode::PrecisionLoss,
@@ -268,12 +268,12 @@ final readonly class Ariary
         );
     }
 
-    private static function anyDigits(int|float|string $value): string
+    private static function digitsOfInput(int|float|string $value): string
     {
-        return \is_string($value) ? self::checkedText($value) : self::checked($value);
+        return \is_string($value) ? self::digitsOfText($value) : self::digitsOfNumber($value);
     }
 
-    private static function checkedText(string $text): string
+    private static function digitsOfText(string $text): string
     {
         if (\strlen($text) > CurrencyFormat::MAX_TEXT_LENGTH || preg_match(self::DECIMAL_TEXT, $text) !== 1) {
             throw new MalagasyIntlException(
@@ -282,11 +282,11 @@ final readonly class Ariary
             );
         }
 
-        return ExactDecimal::canonical($text);
+        return ExactDecimal::canonicalise($text);
     }
 
     /** A number's exact digits: an int as it is, a float finite and within its exact range. */
-    private static function checked(int|float $value): string
+    private static function digitsOfNumber(int|float $value): string
     {
         if (\is_float($value) && !is_finite($value)) {
             throw new MalagasyIntlException(ErrorCode::InvalidType, 'Amounts are finite numbers.');
@@ -298,10 +298,10 @@ final readonly class Ariary
             );
         }
 
-        return ExactDecimal::plain($value);
+        return ExactDecimal::fromNumber($value);
     }
 
-    private static function sameSeparators(): MalagasyIntlException
+    private static function sameSeparatorsError(): MalagasyIntlException
     {
         return new MalagasyIntlException(ErrorCode::InvalidType, 'Grouping and decimal separators must be different characters.');
     }
@@ -309,10 +309,10 @@ final readonly class Ariary
     /**
      * @return array{grouping: string, decimal: string} the two characters, checked to differ
      */
-    private static function separators(Grouping $grouping, DecimalSeparator $decimal): array
+    private static function separatorCharacters(Grouping $grouping, DecimalSeparator $decimal): array
     {
         if ($grouping->separator() === $decimal->separator()) {
-            throw self::sameSeparators();
+            throw self::sameSeparatorsError();
         }
 
         return ['grouping' => $grouping->separator(), 'decimal' => $decimal->separator()];
@@ -321,7 +321,7 @@ final readonly class Ariary
     /**
      * @param array{grouping: string, decimal: string} $separators
      */
-    private static function layOut(string $digits, string $symbol, SymbolPosition $position, array $separators): string
+    private static function assembleAmountText(string $digits, string $symbol, SymbolPosition $position, array $separators): string
     {
         $parts = explode(self::POINT, $digits);
         $groups = array_map(strrev(...), array_reverse(str_split(strrev($parts[0]), CurrencyFormat::GROUP_SIZE)));

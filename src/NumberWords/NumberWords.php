@@ -59,10 +59,10 @@ final class NumberWords
     private static function spellInt(int $value, NumberSystem $system): string
     {
         if ($value < WordTables::MIN_VALUE) {
-            throw self::outOfRange(PHP_INT_MAX);
+            throw self::outOfRangeError(PHP_INT_MAX);
         }
 
-        return self::words((string) $value, null, $system);
+        return self::spellDigits((string) $value, null, $system);
     }
 
     private static function spellText(string $text, NumberSystem $system): string
@@ -75,7 +75,7 @@ final class NumberWords
         }
         $decimals = rtrim($match['decimals'] ?? '', self::ZERO_DIGIT);
 
-        return self::words($match['whole'], $decimals === '' ? null : $decimals, $system);
+        return self::spellDigits($match['whole'], $decimals === '' ? null : $decimals, $system);
     }
 
     private static function spellFloat(float $value, NumberSystem $system): string
@@ -84,20 +84,20 @@ final class NumberWords
             throw new MalagasyIntlException(ErrorCode::InvalidType, 'NumberWords expects a finite number.');
         }
         if ($value < WordTables::MIN_VALUE || $value > ExactDecimal::MAX_EXACT_FLOAT_INTEGER) {
-            throw self::outOfRange(ExactDecimal::MAX_EXACT_FLOAT_INTEGER);
+            throw self::outOfRangeError(ExactDecimal::MAX_EXACT_FLOAT_INTEGER);
         }
-        $parts = explode(self::DECIMAL_POINT, ExactDecimal::plain($value));
+        $parts = explode(self::DECIMAL_POINT, ExactDecimal::fromNumber($value));
 
-        return self::words($parts[0], $parts[1] ?? null, $system);
+        return self::spellDigits($parts[0], $parts[1] ?? null, $system);
     }
 
     /** The whole digits, then "faingo" and the decimals when there are any. */
-    private static function words(string $whole, ?string $decimals, NumberSystem $system): string
+    private static function spellDigits(string $whole, ?string $decimals, NumberSystem $system): string
     {
-        return CardinalSpeller::parts($whole, $decimals, $system);
+        return CardinalSpeller::spellWholeAndDecimals($whole, $decimals, $system);
     }
 
-    private static function outOfRange(int $max): MalagasyIntlException
+    private static function outOfRangeError(int $max): MalagasyIntlException
     {
         return new MalagasyIntlException(
             ErrorCode::OutOfRange,
@@ -132,7 +132,7 @@ final class NumberWords
         if ($digits === self::ONE) {
             return WordTables::ORDINAL_FIRST;
         }
-        $cardinal = CardinalSpeller::whole($digits, $system);
+        $cardinal = CardinalSpeller::spellWhole($digits, $system);
         $prefix = \in_array($cardinal[0], WordTables::VOWELS, true) ? WordTables::ORDINAL_PREFIX_BEFORE_VOWEL : WordTables::ORDINAL_PREFIX;
 
         return $prefix . $cardinal;
@@ -151,7 +151,7 @@ final class NumberWords
      */
     public static function parse(string $text): ExactNumber
     {
-        $result = self::read($text);
+        $result = self::parseText($text);
         if ($result instanceof MalagasyIntlException) {
             throw $result;
         }
@@ -169,7 +169,7 @@ final class NumberWords
         if (!\is_string($text)) {
             return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the words as a string.'));
         }
-        $result = self::read($text);
+        $result = self::parseText($text);
 
         return $result instanceof MalagasyIntlException ? SafeParseResult::failure($result) : SafeParseResult::success($result);
     }
@@ -182,13 +182,13 @@ final class NumberWords
         return self::safeParse($text)->data;
     }
 
-    private static function read(string $text): ExactNumber|MalagasyIntlException
+    private static function parseText(string $text): ExactNumber|MalagasyIntlException
     {
         if (\strlen($text) > WordTables::MAX_WORDS_LENGTH) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Words are at most %d characters.', WordTables::MAX_WORDS_LENGTH));
         }
-        $words = self::normalise($text);
-        $readings = self::spelledReadings($words);
+        $words = self::normaliseWords($text);
+        $readings = self::keepSpelledReadings($words);
 
         if ($readings === []) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected Malagasy number words, as spell() writes them.');
@@ -215,7 +215,7 @@ final class NumberWords
     }
 
     /** Case, apostrophes, spacing and older spellings do not change the number. */
-    private static function normalise(string $text): string
+    private static function normaliseWords(string $text): string
     {
         $words = mb_strtolower(trim((string) preg_replace(self::SPACES, ' ', $text)));
         $words = (string) preg_replace(self::APOSTROPHES, "'", $words);
@@ -228,20 +228,20 @@ final class NumberWords
      *
      * @return list<string>
      */
-    private static function spelledReadings(string $words): array
+    private static function keepSpelledReadings(string $words): array
     {
-        $read = WordsToNumberParser::read($words);
+        $read = WordsToNumberParser::candidates($words);
         $texts = [];
         foreach ($read['wholes'] as $whole) {
             foreach ($read['decimals'] ?? [''] as $decimals) {
-                $texts[] = ExactDecimal::canonical($decimals === '' ? $whole : $whole . self::DECIMAL_POINT . $decimals);
+                $texts[] = ExactDecimal::canonicalise($decimals === '' ? $whole : $whole . self::DECIMAL_POINT . $decimals);
             }
         }
 
         return array_values(array_filter(array_unique($texts), static function (string $text) use ($words): bool {
             $parts = explode(self::DECIMAL_POINT, $text);
             foreach (NumberSystem::cases() as $system) {
-                if (CardinalSpeller::parts($parts[0], $parts[1] ?? null, $system) === $words) {
+                if (CardinalSpeller::spellWholeAndDecimals($parts[0], $parts[1] ?? null, $system) === $words) {
                     return true;
                 }
             }

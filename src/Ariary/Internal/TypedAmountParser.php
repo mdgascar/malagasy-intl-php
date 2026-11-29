@@ -35,14 +35,14 @@ final class TypedAmountParser
      * @param ?string          $grouping the grouping character, or null for every Malagasy one
      * @param non-empty-string $decimal  the decimal character
      */
-    public static function read(string $text, ?string $grouping, string $decimal): string|MalagasyIntlException
+    public static function parseDigits(string $text, ?string $grouping, string $decimal): string|MalagasyIntlException
     {
         $length = preg_match_all('/./su', $text);
         if ($length === false || $length > CurrencyFormat::MAX_READ_LENGTH) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Amounts are at most %d characters of valid text.', CurrencyFormat::MAX_READ_LENGTH));
         }
-        $amount = self::stripCurrency(self::trim($text));
-        $digits = $amount === null ? null : self::digits($amount, self::patterns(self::groupingCharacters($grouping, $decimal)), $decimal);
+        $amount = self::stripCurrency(self::trimSpaces($text));
+        $digits = $amount === null ? null : self::amountDigits($amount, self::groupedPatterns(self::groupingCharacters($grouping, $decimal)), $decimal);
 
         return $digits ?? new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected an amount such as Ar 1 500 or Ar 1 500,50.');
     }
@@ -51,13 +51,13 @@ final class TypedAmountParser
      * @param array{whitespace: ?string, grouped: string} $patterns
      * @param non-empty-string                            $decimal
      */
-    private static function digits(string $amount, array $patterns, string $decimal): ?string
+    private static function amountDigits(string $amount, array $patterns, string $decimal): ?string
     {
         $parts = explode($decimal, $amount);
         if (\count($parts) > self::MAX_PARTS) {
             return null;
         }
-        $whole = self::wholeDigits($parts[0], $patterns);
+        $whole = self::ungroupWholeDigits($parts[0], $patterns);
         if ($whole === null || !isset($parts[1])) {
             return $whole;
         }
@@ -68,7 +68,7 @@ final class TypedAmountParser
     /**
      * @param array{whitespace: ?string, grouped: string} $patterns
      */
-    private static function wholeDigits(string $whole, array $patterns): ?string
+    private static function ungroupWholeDigits(string $whole, array $patterns): ?string
     {
         $normalized = $patterns['whitespace'] === null ? $whole : (string) preg_replace($patterns['whitespace'], self::SPACE, $whole);
         $isAmount = preg_match(self::PLAIN_AMOUNT, $normalized) === 1 || preg_match($patterns['grouped'], $normalized) === 1;
@@ -96,7 +96,7 @@ final class TypedAmountParser
         return preg_match(self::IS_SPACE, $character) === 1;
     }
 
-    private static function trim(string $text): string
+    private static function trimSpaces(string $text): string
     {
         return (string) preg_replace(self::EDGE_SPACES, '', $text);
     }
@@ -110,7 +110,7 @@ final class TypedAmountParser
             return null;
         }
 
-        return self::trim(substr($text, \strlen($prefix), \strlen($text) - \strlen($prefix) - \strlen($suffix)));
+        return self::trimSpaces(substr($text, \strlen($prefix), \strlen($text) - \strlen($prefix) - \strlen($suffix)));
     }
 
     /**
@@ -135,7 +135,7 @@ final class TypedAmountParser
      *
      * @return array{whitespace: ?string, grouped: string}
      */
-    private static function patterns(array $grouping): array
+    private static function groupedPatterns(array $grouping): array
     {
         $key = implode('', $grouping);
         if (!isset(self::$patterns[$key])) {

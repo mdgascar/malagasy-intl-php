@@ -87,7 +87,7 @@ final readonly class MalagasyTime
      */
     public static function parse(string $text): self
     {
-        $result = self::read($text);
+        $result = self::parseText($text);
         if ($result instanceof MalagasyIntlException) {
             throw $result;
         }
@@ -105,7 +105,7 @@ final readonly class MalagasyTime
         if (!\is_string($text)) {
             return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the time as a string.'));
         }
-        $result = self::read($text);
+        $result = self::parseText($text);
 
         return $result instanceof MalagasyIntlException ? SafeParseResult::failure($result) : SafeParseResult::success($result);
     }
@@ -126,7 +126,7 @@ final readonly class MalagasyTime
      */
     public function spell(): string
     {
-        [$minutes, $hoursLater] = self::minutePhrase($this->minute);
+        [$minutes, $hoursLater] = self::spellMinutes($this->minute);
         $named = ($this->hour + $hoursLater) % self::HOURS_PER_DAY;
         $onTheClock = $named % self::HOURS_ON_THE_CLOCK;
         $words = [DateFormats::TIME_PREFIX, NumberWords::spell($onTheClock === 0 ? self::HOURS_ON_THE_CLOCK : $onTheClock), $minutes, DateFormats::DAY_PARTS[$named]];
@@ -139,38 +139,38 @@ final readonly class MalagasyTime
      *
      * @return array{string, int}
      */
-    private static function minutePhrase(int $minute): array
+    private static function spellMinutes(int $minute): array
     {
         $half = DateFormats::TIME_FRACTIONS[self::HALF_HOUR];
 
         return match (true) {
             $minute === 0 => ['', 0],
-            $minute <= self::LAST_MINUTE_AFTER => [DateFormats::TIME_AFTER . ' ' . self::minuteWords($minute), 0],
-            $minute < self::HALF_HOUR => [implode(' ', [DateFormats::TIME_AFTER, $half, DateFormats::TIME_BEFORE, self::minuteWords(self::HALF_HOUR - $minute)]), 0],
+            $minute <= self::LAST_MINUTE_AFTER => [DateFormats::TIME_AFTER . ' ' . self::spellMinuteCount($minute), 0],
+            $minute < self::HALF_HOUR => [implode(' ', [DateFormats::TIME_AFTER, $half, DateFormats::TIME_BEFORE, self::spellMinuteCount(self::HALF_HOUR - $minute)]), 0],
             $minute === self::HALF_HOUR => [DateFormats::TIME_AFTER . ' ' . $half, 0],
-            $minute < self::MINUTES_PER_HOUR - self::LAST_MINUTE_AFTER => [implode(' ', [DateFormats::TIME_AFTER, $half, DateFormats::TIME_MORE, self::minuteWords($minute - self::HALF_HOUR)]), 0],
-            default => [DateFormats::TIME_BEFORE . ' ' . self::minuteWords(self::MINUTES_PER_HOUR - $minute), 1],
+            $minute < self::MINUTES_PER_HOUR - self::LAST_MINUTE_AFTER => [implode(' ', [DateFormats::TIME_AFTER, $half, DateFormats::TIME_MORE, self::spellMinuteCount($minute - self::HALF_HOUR)]), 0],
+            default => [DateFormats::TIME_BEFORE . ' ' . self::spellMinuteCount(self::MINUTES_PER_HOUR - $minute), 1],
         };
     }
 
     /** A number of minutes in words: its own word (fahefany, fahatelony, sasany), or counted. */
-    private static function minuteWords(int $minutes): string
+    private static function spellMinuteCount(int $minutes): string
     {
         return DateFormats::TIME_FRACTIONS[$minutes] ?? NumberWords::spell($minutes);
     }
 
-    private static function read(string $text): self|MalagasyIntlException
+    private static function parseText(string $text): self|MalagasyIntlException
     {
         if (mb_strlen($text) > DateFormats::MAX_TIME_READ_LENGTH) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Times are at most %d characters.', DateFormats::MAX_TIME_READ_LENGTH));
         }
 
-        return self::byWords()[self::normalise($text)]
+        return self::spelledTimes()[self::normaliseText($text)]
             ?? new MalagasyIntlException(ErrorCode::InvalidFormat, "Expected a time such as amin'ny roa sy sasany tolakandro.");
     }
 
     /** Case, apostrophes and spacing do not change the time, and "amin'ny" may be left out. */
-    private static function normalise(string $text): string
+    private static function normaliseText(string $text): string
     {
         $words = mb_strtolower(trim((string) preg_replace(self::SPACES, ' ', $text)));
         $words = (string) preg_replace(self::APOSTROPHES, "'", $words);
@@ -183,7 +183,7 @@ final readonly class MalagasyTime
      *
      * @return array<string, self>
      */
-    private static function byWords(): array
+    private static function spelledTimes(): array
     {
         return SpelledTimeIndex::byWords(static function (): array {
             $times = [];

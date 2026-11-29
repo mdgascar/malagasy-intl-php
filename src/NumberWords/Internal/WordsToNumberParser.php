@@ -45,16 +45,16 @@ final class WordsToNumberParser
      * @return array{wholes: list<string>, decimals: list<string>|null} digit texts; decimals
      *                                                                   is null without "faingo"
      */
-    public static function read(string $words): array
+    public static function candidates(string $words): array
     {
-        $parts = self::splitOn(explode(' ', $words), WordTables::DECIMAL_SEPARATOR);
+        $parts = self::splitTokensOn(explode(' ', $words), WordTables::DECIMAL_SEPARATOR);
         if (\count($parts) > self::MAX_PARTS) {
             return ['wholes' => [], 'decimals' => null];
         }
 
         return [
-            'wholes' => self::wholeValues($parts[0]),
-            'decimals' => isset($parts[1]) ? self::decimalValues($parts[1]) : null,
+            'wholes' => self::wholeCandidates($parts[0]),
+            'decimals' => isset($parts[1]) ? self::decimalCandidates($parts[1]) : null,
         ];
     }
 
@@ -65,20 +65,20 @@ final class WordsToNumberParser
      *
      * @return list<string>
      */
-    private static function wholeValues(array $tokens): array
+    private static function wholeCandidates(array $tokens): array
     {
         if ($tokens === [WordTables::ZERO_WORD]) {
             return [self::ZERO];
         }
         $totals = [self::ZERO];
-        foreach (self::splitOn($tokens, WordTables::JOINER_BETWEEN_GROUPS) as $group) {
+        foreach (self::splitTokensOn($tokens, WordTables::JOINER_BETWEEN_GROUPS) as $group) {
             $sums = [];
             foreach ($totals as $total) {
-                foreach (self::groupValues($group) as $value) {
+                foreach (self::groupCandidates($group) as $value) {
                     $sums[] = ExactDecimal::add($total, $value);
                 }
             }
-            $totals = self::limited($sums);
+            $totals = self::capReadings($sums);
         }
 
         return $totals;
@@ -91,7 +91,7 @@ final class WordsToNumberParser
      *
      * @return list<string>
      */
-    private static function decimalValues(array $tokens): array
+    private static function decimalCandidates(array $tokens): array
     {
         $zeros = 0;
         while (($tokens[$zeros] ?? null) === WordTables::ZERO_WORD) {
@@ -102,7 +102,7 @@ final class WordsToNumberParser
         }
         $prefix = str_repeat(self::ZERO, $zeros);
 
-        return array_map(static fn(string $value): string => $prefix . $value, self::wholeValues(\array_slice($tokens, $zeros)));
+        return array_map(static fn(string $value): string => $prefix . $value, self::wholeCandidates(\array_slice($tokens, $zeros)));
     }
 
     /**
@@ -112,18 +112,18 @@ final class WordsToNumberParser
      *
      * @return list<string>
      */
-    private static function groupValues(array $tokens): array
+    private static function groupCandidates(array $tokens): array
     {
         $last = \count($tokens) - 1;
         $exponent = self::exponentOf($tokens[$last] ?? '');
         if ($exponent === null) {
-            $phrase = self::phrase($tokens);
+            $phrase = self::phraseValue($tokens);
 
             return $phrase === null ? [] : [$phrase];
         }
-        $counts = $last === 0 ? ['1'] : (new self($tokens))->counts(0, $last);
+        $counts = $last === 0 ? ['1'] : (new self($tokens))->exactCounts(0, $last);
 
-        return array_map(static fn(string $count): string => self::times($count, $exponent), $counts);
+        return array_map(static fn(string $count): string => self::timesPowerOfTen($count, $exponent), $counts);
     }
 
     /**
@@ -131,14 +131,14 @@ final class WordsToNumberParser
      *
      * @return list<string>
      */
-    private function counts(int $start, int $end): array
+    private function exactCounts(int $start, int $end): array
     {
         $text = implode(' ', \array_slice($this->tokens, $start, $end - $start));
 
         return array_values(array_filter(
-            $this->values($start, $end),
-            static fn(string $count): bool => CardinalSpeller::count($count, NumberSystem::Standard) === $text
-                || CardinalSpeller::count($count, NumberSystem::Traditional) === $text,
+            $this->candidateValues($start, $end),
+            static fn(string $count): bool => CardinalSpeller::spellCount($count, NumberSystem::Standard) === $text
+                || CardinalSpeller::spellCount($count, NumberSystem::Traditional) === $text,
         ));
     }
 
@@ -147,12 +147,12 @@ final class WordsToNumberParser
      *
      * @return list<string>
      */
-    private function values(int $start, int $end): array
+    private function candidateValues(int $start, int $end): array
     {
         $key = $start . ':' . $end;
         if (!isset($this->spans[$key])) {
-            $phrase = self::phrase(\array_slice($this->tokens, $start, $end - $start));
-            $this->spans[$key] = self::limited([...($phrase === null ? [] : [$phrase]), ...$this->grouped($start, $end)]);
+            $phrase = self::phraseValue(\array_slice($this->tokens, $start, $end - $start));
+            $this->spans[$key] = self::capReadings([...($phrase === null ? [] : [$phrase]), ...$this->candidatesEndingInGroup($start, $end)]);
         }
 
         return $this->spans[$key];
@@ -164,22 +164,22 @@ final class WordsToNumberParser
      *
      * @return list<string>
      */
-    private function grouped(int $start, int $end): array
+    private function candidatesEndingInGroup(int $start, int $end): array
     {
         $word = $this->tokens[$end - 1];
         $exponent = self::exponentOf($word);
         if ($exponent === null) {
             return [];
         }
-        [$first, $last] = $this->splitRange($start, $end, $word, $exponent);
+        [$first, $last] = $this->countStarts($start, $end, $word, $exponent);
         $found = [];
         for ($split = $first; $split <= $last; ++$split) {
             if ($split > $start && $this->tokens[$split - 1] !== WordTables::JOINER_BELOW_THOUSAND) {
                 continue;
             }
-            $lefts = $split === $start ? [self::ZERO] : $this->values($start, $split - 1);
-            $counts = $split === $end - 1 ? ['1'] : $this->counts($split, $end - 1);
-            $found = [...$found, ...self::groupSums($lefts, $counts, $exponent)];
+            $lefts = $split === $start ? [self::ZERO] : $this->candidateValues($start, $split - 1);
+            $counts = $split === $end - 1 ? ['1'] : $this->exactCounts($split, $end - 1);
+            $found = [...$found, ...self::groupedSums($lefts, $counts, $exponent)];
         }
 
         return $found;
@@ -191,12 +191,12 @@ final class WordsToNumberParser
      *
      * @return array{int, int}
      */
-    private function splitRange(int $start, int $end, string $word, int $exponent): array
+    private function countStarts(int $start, int $end, string $word, int $exponent): array
     {
         $hasPhraseCount = self::isPhraseCountGroup($word);
         $first = $hasPhraseCount ? max($start, $end - 1 - self::MAX_PHRASE_TOKENS) : $start;
         $largestLeft = str_repeat(self::LARGEST_DIGIT, $exponent);
-        $maxLeftTokens = \count(explode(' ', CardinalSpeller::count($largestLeft, NumberSystem::Standard)));
+        $maxLeftTokens = \count(explode(' ', CardinalSpeller::spellCount($largestLeft, NumberSystem::Standard)));
 
         return [$first, min($end - 1, $start + $maxLeftTokens + 1)];
     }
@@ -207,7 +207,7 @@ final class WordsToNumberParser
      *
      * @return list<string>
      */
-    private static function groupSums(array $lefts, array $counts, int $exponent): array
+    private static function groupedSums(array $lefts, array $counts, int $exponent): array
     {
         $sums = [];
         foreach ($lefts as $left) {
@@ -215,7 +215,7 @@ final class WordsToNumberParser
                 continue;
             }
             foreach ($counts as $count) {
-                $sums[] = ExactDecimal::add($left, self::times($count, $exponent));
+                $sums[] = ExactDecimal::add($left, self::timesPowerOfTen($count, $exponent));
             }
         }
 
@@ -228,7 +228,7 @@ final class WordsToNumberParser
      *
      * @param list<string> $tokens
      */
-    private static function phrase(array $tokens): ?string
+    private static function phraseValue(array $tokens): ?string
     {
         $total = 0;
         foreach ($tokens as $index => $token) {
@@ -283,7 +283,7 @@ final class WordsToNumberParser
         return true;
     }
 
-    private static function times(string $count, int $exponent): string
+    private static function timesPowerOfTen(string $count, int $exponent): string
     {
         return $count . str_repeat(self::ZERO, $exponent);
     }
@@ -293,7 +293,7 @@ final class WordsToNumberParser
      *
      * @return list<string>
      */
-    private static function limited(array $values): array
+    private static function capReadings(array $values): array
     {
         return \array_slice(array_values(array_unique($values)), 0, self::MAX_READINGS);
     }
@@ -303,7 +303,7 @@ final class WordsToNumberParser
      *
      * @return non-empty-list<list<string>>
      */
-    private static function splitOn(array $tokens, string $separator): array
+    private static function splitTokensOn(array $tokens, string $separator): array
     {
         $parts = [[]];
         foreach ($tokens as $token) {

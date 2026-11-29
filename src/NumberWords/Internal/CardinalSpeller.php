@@ -24,41 +24,41 @@ final class CardinalSpeller
      * A whole number in words, groups joined by "sy", smallest first:
      * `'2586'` → `'enina amby valopolo sy dimanjato sy roa arivo'`.
      */
-    public static function whole(string $digits, NumberSystem $system): string
+    public static function spellWhole(string $digits, NumberSystem $system): string
     {
         $significant = ltrim($digits, self::ZERO_DIGIT);
         if ($significant === '') {
             return WordTables::ZERO_WORD;
         }
 
-        return self::number($significant, self::scalesFor($significant, $system), NumberPlacement::Standalone);
+        return self::spellGroups($significant, self::scalesOfSystem($significant, $system), NumberPlacement::Standalone);
     }
 
     /**
      * A count as it is written before a group word, every part joined by "amby" (rule 6):
      * `'25000'` → `'dimy arivo amby roa alina'`.
      */
-    public static function count(string $count, NumberSystem $system): string
+    public static function spellCount(string $count, NumberSystem $system): string
     {
         $scales = $system === NumberSystem::Traditional ? WordTables::TRADITIONAL_SCALES : WordTables::SCALES;
 
-        return self::number($count, $scales, NumberPlacement::CountBeforeGroup);
+        return self::spellGroups($count, $scales, NumberPlacement::CountBeforeGroup);
     }
 
     /**
      * The whole digits, then "faingo" and the decimals when there are any. Each leading zero
      * after the point is "aotra"; the rest reads as a whole number.
      */
-    public static function parts(string $whole, ?string $decimals, NumberSystem $system): string
+    public static function spellWholeAndDecimals(string $whole, ?string $decimals, NumberSystem $system): string
     {
-        $words = self::whole($whole, $system);
+        $words = self::spellWhole($whole, $system);
         if ($decimals === null) {
             return $words;
         }
         $significant = ltrim($decimals, self::ZERO_DIGIT);
         $zeros = array_fill(0, \strlen($decimals) - \strlen($significant), WordTables::ZERO_WORD);
 
-        return \sprintf('%s %s %s', $words, WordTables::DECIMAL_SEPARATOR, implode(' ', [...$zeros, self::whole($significant, $system)]));
+        return \sprintf('%s %s %s', $words, WordTables::DECIMAL_SEPARATOR, implode(' ', [...$zeros, self::spellWhole($significant, $system)]));
     }
 
     /**
@@ -66,7 +66,7 @@ final class CardinalSpeller
      *
      * @return non-empty-list<array{word: string, exponent: int, countDigits: int|null}>
      */
-    private static function scalesFor(string $digits, NumberSystem $system): array
+    private static function scalesOfSystem(string $digits, NumberSystem $system): array
     {
         if ($system === NumberSystem::Standard) {
             return WordTables::SCALES;
@@ -80,24 +80,24 @@ final class CardinalSpeller
     /**
      * @param non-empty-list<array{word: string, exponent: int, countDigits: int|null}> $scales
      */
-    private static function number(string $significant, array $scales, NumberPlacement $placement): string
+    private static function spellGroups(string $significant, array $scales, NumberPlacement $placement): string
     {
         $upper = [];
         foreach ($scales as $scale) {
-            $upper[] = self::scaleWords($significant, $scale, $scales);
+            $upper[] = self::spellScaleGroup($significant, $scale, $scales);
         }
         $upper = array_values(array_filter($upper, static fn(string $word): bool => $word !== ''));
         $joiner = $placement === NumberPlacement::CountBeforeGroup ? WordTables::JOINER_BELOW_THOUSAND : WordTables::JOINER_BETWEEN_GROUPS;
-        $lowest = self::belowThousand((int) substr($significant, -self::BELOW_THOUSAND_DIGITS), $placement, $upper === [] ? '' : $joiner);
+        $lowest = self::spellBelowThousand((int) substr($significant, -self::BELOW_THOUSAND_DIGITS), $placement, $upper === [] ? '' : $joiner);
 
-        return self::join([$lowest, ...$upper], $joiner);
+        return self::joinWords([$lowest, ...$upper], $joiner);
     }
 
     /**
      * Rule 4: the part below 100 joins exactly 100 with "amby" and 200–900 with "sy"; inside a
      * count every join is "amby". "iraika" replaces "iray" right before "amby" or "ambin'ny".
      */
-    private static function belowThousand(int $value, NumberPlacement $placement, string $nextJoiner): string
+    private static function spellBelowThousand(int $value, NumberPlacement $placement, string $nextJoiner): string
     {
         $units = self::digitAt($value, 1);
         $tens = self::digitAt($value, self::BASE);
@@ -107,17 +107,17 @@ final class CardinalSpeller
         $isOneBeforeAmby = $units === 1 && ($tens > 0 || $afterUnits === WordTables::JOINER_BELOW_THOUSAND);
         $unitWord = $isOneBeforeAmby ? WordTables::UNIT_ONE_IN_COMPOUND : WordTables::UNIT_WORDS[$units];
 
-        return self::join([self::belowHundred($unitWord, $units, $tens), WordTables::HUNDRED_WORDS[$hundreds]], $joiner);
+        return self::joinWords([self::spellBelowHundred($unitWord, $units, $tens), WordTables::HUNDRED_WORDS[$hundreds]], $joiner);
     }
 
     /** 11–19 join with "ambin'ny"; other units join tens with "amby". */
-    private static function belowHundred(string $unitWord, int $units, int $tens): string
+    private static function spellBelowHundred(string $unitWord, int $units, int $tens): string
     {
         if ($tens === 1 && $units > 0) {
             return \sprintf('%s %s %s', $unitWord, WordTables::JOINER_UNITS_BEFORE_TEN, WordTables::TEN_WORDS[1]);
         }
 
-        return self::join([$unitWord, WordTables::TEN_WORDS[$tens]], WordTables::JOINER_BELOW_THOUSAND);
+        return self::joinWords([$unitWord, WordTables::TEN_WORDS[$tens]], WordTables::JOINER_BELOW_THOUSAND);
     }
 
     /**
@@ -127,7 +127,7 @@ final class CardinalSpeller
      * @param array{word: string, exponent: int, countDigits: int|null}                   $scale
      * @param non-empty-list<array{word: string, exponent: int, countDigits: int|null}> $scales
      */
-    private static function scaleWords(string $digits, array $scale, array $scales): string
+    private static function spellScaleGroup(string $digits, array $scale, array $scales): string
     {
         $end = \strlen($digits) - $scale['exponent'];
         if ($end <= 0) {
@@ -142,7 +142,7 @@ final class CardinalSpeller
             return $scale['word'];
         }
 
-        return self::number($count, $scales, NumberPlacement::CountBeforeGroup) . ' ' . $scale['word'];
+        return self::spellGroups($count, $scales, NumberPlacement::CountBeforeGroup) . ' ' . $scale['word'];
     }
 
     private static function digitAt(int $value, int $place): int
@@ -153,7 +153,7 @@ final class CardinalSpeller
     /**
      * @param list<string> $words
      */
-    private static function join(array $words, string $joiner): string
+    private static function joinWords(array $words, string $joiner): string
     {
         return implode(" {$joiner} ", array_values(array_filter($words, static fn(string $word): bool => $word !== '')));
     }

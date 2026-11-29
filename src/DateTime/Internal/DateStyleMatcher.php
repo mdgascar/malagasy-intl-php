@@ -31,15 +31,15 @@ final class DateStyleMatcher
      *
      * @return array{year: int, month: int, day: int, weekday: int|null}|null
      */
-    public static function read(string $text, DateStyle $style): ?array
+    public static function match(string $text, DateStyle $style): ?array
     {
-        [$pattern, $tokens] = self::compile($style->pattern());
+        [$pattern, $tokens] = self::compilePattern($style->pattern());
         if (preg_match($pattern, $text, $match) !== 1) {
             return null;
         }
         $fields = [self::FIELD_WEEKDAY => null];
         foreach ($tokens as $index => $token) {
-            $fields[self::fieldOf($token)] = self::value($token, $match[$index + 1]);
+            $fields[self::fieldOfToken($token)] = self::tokenValue($token, $match[$index + 1]);
         }
 
         return [
@@ -53,13 +53,13 @@ final class DateStyleMatcher
     /**
      * @return array{string, list<string>} the pattern, and the letters in capture order
      */
-    private static function compile(string $stylePattern): array
+    private static function compilePattern(string $stylePattern): array
     {
         preg_match_all(self::PATTERN_TOKEN, $stylePattern, $parts);
         $tokens = [];
         $source = '';
         foreach ($parts[0] as $part) {
-            $capture = self::capture($part);
+            $capture = self::capturePattern($part);
             if ($capture === null) {
                 $source .= preg_match(self::WHITESPACE, $part) === 1 ? self::ANY_SPACE : preg_quote($part, '/');
             } else {
@@ -71,19 +71,19 @@ final class DateStyleMatcher
         return ['/^' . $source . '$/iu', $tokens];
     }
 
-    private static function capture(string $token): ?string
+    private static function capturePattern(string $token): ?string
     {
         return match ($token) {
-            'EEEE' => self::names(DateFormats::WEEKDAY_NAMES),
-            'MMMM' => self::names(DateFormats::MONTH_NAMES),
-            'MMM' => self::names(DateFormats::MONTH_ABBREVIATIONS),
+            'EEEE' => self::namesAlternation(DateFormats::WEEKDAY_NAMES),
+            'MMMM' => self::namesAlternation(DateFormats::MONTH_NAMES),
+            'MMM' => self::namesAlternation(DateFormats::MONTH_ABBREVIATIONS),
             'MM', 'dd', 'd' => self::DAY_OR_MONTH,
             'y' => self::YEAR,
             default => null,
         };
     }
 
-    private static function fieldOf(string $token): string
+    private static function fieldOfToken(string $token): string
     {
         return match ($token) {
             'EEEE' => self::FIELD_WEEKDAY,
@@ -94,7 +94,7 @@ final class DateStyleMatcher
     }
 
     /** The number a capture stands for: a name's index, or the digits. */
-    private static function value(string $token, string $text): int
+    private static function tokenValue(string $token, string $text): int
     {
         $names = match ($token) {
             'EEEE' => DateFormats::WEEKDAY_NAMES,
@@ -113,7 +113,7 @@ final class DateStyleMatcher
     /**
      * @param list<string> $names index 0 is ''
      */
-    private static function names(array $names): string
+    private static function namesAlternation(array $names): string
     {
         $quoted = array_map(static fn(string $name): string => preg_quote($name, '/'), array_filter($names, static fn(string $name): bool => $name !== ''));
 

@@ -39,7 +39,7 @@ final readonly class PhoneNumber
         public PhoneLineType $type,
     ) {
         $this->e164 = '+' . NumberingPlan::COUNTRY_CODE . $nationalNumber;
-        $this->area = self::areaOf($nationalNumber);
+        $this->area = self::findArea($nationalNumber);
     }
 
     /**
@@ -52,7 +52,7 @@ final readonly class PhoneNumber
      */
     public static function parse(string $input): self
     {
-        $result = self::read($input);
+        $result = self::parseText($input);
         if ($result instanceof MalagasyIntlException) {
             throw $result;
         }
@@ -83,7 +83,7 @@ final readonly class PhoneNumber
         if (!\is_string($input)) {
             return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the phone number as a string.'));
         }
-        $result = self::read($input);
+        $result = self::parseText($input);
 
         return $result instanceof self ? SafeParseResult::success($result) : SafeParseResult::failure($result);
     }
@@ -95,7 +95,7 @@ final readonly class PhoneNumber
      */
     public static function isValid(mixed $input): bool
     {
-        return \is_string($input) && self::read($input) instanceof self;
+        return \is_string($input) && self::parseText($input) instanceof self;
     }
 
     /**
@@ -113,7 +113,7 @@ final readonly class PhoneNumber
         };
     }
 
-    private static function read(string $input): self|MalagasyIntlException
+    private static function parseText(string $input): self|MalagasyIntlException
     {
         $nationalNumber = self::readNationalNumber($input);
         if ($nationalNumber instanceof MalagasyIntlException) {
@@ -132,7 +132,7 @@ final readonly class PhoneNumber
     }
 
     /** The town of a geographic number, as the plan lists it; the longest prefix comes first. */
-    private static function areaOf(string $nationalNumber): ?PhoneArea
+    private static function findArea(string $nationalNumber): ?PhoneArea
     {
         foreach (NumberingPlan::AREAS as $area) {
             if (str_starts_with($nationalNumber, $area['prefix'])) {

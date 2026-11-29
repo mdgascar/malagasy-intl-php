@@ -49,7 +49,7 @@ final readonly class MalagasyDate
             throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date as YYYY-MM-DD.');
         }
 
-        return self::checked((int) $match['year'], (int) $match['month'], (int) $match['day'], ErrorCode::InvalidFormat);
+        return self::checkedDate((int) $match['year'], (int) $match['month'], (int) $match['day'], ErrorCode::InvalidFormat);
     }
 
     /**
@@ -66,7 +66,7 @@ final readonly class MalagasyDate
      */
     public static function parse(string $text, ?DateStyle $style = null): self
     {
-        $result = self::read($text, $style);
+        $result = self::parseText($text, $style);
         if ($result instanceof MalagasyIntlException) {
             throw $result;
         }
@@ -84,7 +84,7 @@ final readonly class MalagasyDate
         if (!\is_string($text)) {
             return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the date as a string.'));
         }
-        $result = self::read($text, $style);
+        $result = self::parseText($text, $style);
 
         return $result instanceof MalagasyIntlException ? SafeParseResult::failure($result) : SafeParseResult::success($result);
     }
@@ -108,7 +108,7 @@ final readonly class MalagasyDate
      */
     public static function fromParts(int $year, int $month, int $day): self
     {
-        return self::checked($year, $month, $day, ErrorCode::OutOfRange);
+        return self::checkedDate($year, $month, $day, ErrorCode::OutOfRange);
     }
 
     /**
@@ -134,7 +134,7 @@ final readonly class MalagasyDate
     {
         $names = $width === NameWidth::Wide ? DateFormats::MONTH_NAMES : DateFormats::MONTH_ABBREVIATIONS;
 
-        return $names[self::assertNumber($month, \count(DateFormats::MONTH_NAMES) - 1, 'Month')];
+        return $names[self::assertInRange($month, \count(DateFormats::MONTH_NAMES) - 1, 'Month')];
     }
 
     /**
@@ -148,7 +148,7 @@ final readonly class MalagasyDate
     {
         $names = $width === NameWidth::Wide ? DateFormats::WEEKDAY_NAMES : DateFormats::WEEKDAY_ABBREVIATIONS;
 
-        return $names[self::assertNumber($isoWeekday, \count(DateFormats::WEEKDAY_NAMES) - 1, 'Weekday')];
+        return $names[self::assertInRange($isoWeekday, \count(DateFormats::WEEKDAY_NAMES) - 1, 'Weekday')];
     }
 
     /**
@@ -185,7 +185,7 @@ final readonly class MalagasyDate
         return $date === false ? 0 : (int) $date->format(self::ISO_WEEKDAY);
     }
 
-    private static function read(string $text, ?DateStyle $style): self|MalagasyIntlException
+    private static function parseText(string $text, ?DateStyle $style): self|MalagasyIntlException
     {
         if (mb_strlen($text) > DateFormats::MAX_READ_LENGTH) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Dates are at most %d characters.', DateFormats::MAX_READ_LENGTH));
@@ -193,11 +193,11 @@ final readonly class MalagasyDate
         $trimmed = trim($text, " \t\n\r\0\x0B\u{00A0}");
         $failure = null;
         foreach ($style === null ? DateStyle::cases() : [$style] as $candidate) {
-            $fields = DateStyleMatcher::read($trimmed, $candidate);
+            $fields = DateStyleMatcher::match($trimmed, $candidate);
             if ($fields === null) {
                 continue;
             }
-            $date = self::fromFields($fields);
+            $date = self::fromMatchedFields($fields);
             if (!$date instanceof MalagasyIntlException) {
                 return $date;
             }
@@ -212,10 +212,10 @@ final readonly class MalagasyDate
      *
      * @param array{year: int, month: int, day: int, weekday: int|null} $fields
      */
-    private static function fromFields(array $fields): self|MalagasyIntlException
+    private static function fromMatchedFields(array $fields): self|MalagasyIntlException
     {
         try {
-            $date = self::checked($fields['year'], $fields['month'], $fields['day'], ErrorCode::InvalidFormat);
+            $date = self::checkedDate($fields['year'], $fields['month'], $fields['day'], ErrorCode::InvalidFormat);
         } catch (MalagasyIntlException $exception) {
             return $exception;
         }
@@ -226,7 +226,7 @@ final readonly class MalagasyDate
         return $date;
     }
 
-    private static function checked(int $year, int $month, int $day, ErrorCode $impossibleDate): self
+    private static function checkedDate(int $year, int $month, int $day, ErrorCode $impossibleDate): self
     {
         if ($year < DateFormats::MIN_YEAR || $year > DateFormats::MAX_YEAR) {
             throw new MalagasyIntlException(ErrorCode::OutOfRange, \sprintf('Years go from %d to %d.', DateFormats::MIN_YEAR, DateFormats::MAX_YEAR));
@@ -238,7 +238,7 @@ final readonly class MalagasyDate
         return new self($year, $month, $day);
     }
 
-    private static function assertNumber(int $value, int $last, string $what): int
+    private static function assertInRange(int $value, int $last, string $what): int
     {
         if ($value < 1 || $value > $last) {
             throw new MalagasyIntlException(ErrorCode::OutOfRange, \sprintf('%s numbers go from 1 to %d.', $what, $last));

@@ -29,7 +29,7 @@ final class ExactDecimal
      * `1500.5` → `'1500.5'`, `1e-7` → `'0.0000001'`. It does not depend on the precision or
      * serialize_precision ini settings.
      */
-    public static function plain(int|float $value): string
+    public static function fromNumber(int|float $value): string
     {
         if (\is_int($value)) {
             return (string) $value;
@@ -54,7 +54,7 @@ final class ExactDecimal
      */
     public static function multiply(int|float|string $value, int $factor): string
     {
-        [$digits, $places] = self::scaled($value);
+        [$digits, $places] = self::toScaled($value);
 
         return self::fromScaled(self::multiplyDigits($digits, $factor), $places);
     }
@@ -66,7 +66,7 @@ final class ExactDecimal
      */
     public static function divide(int|float|string $value, int $divisionFactor): string
     {
-        [$digits, $places] = self::scaled($value);
+        [$digits, $places] = self::toScaled($value);
 
         return self::fromScaled(self::multiplyDigits($digits, $divisionFactor), $places + 1);
     }
@@ -86,14 +86,14 @@ final class ExactDecimal
         $value = (float) $text;
         $exact = ($whole === '' ? self::ZERO : $whole) . self::POINT . $decimals;
 
-        return $value <= self::MAX_EXACT_FLOAT_INTEGER && self::plain($value) === $exact ? $value : null;
+        return $value <= self::MAX_EXACT_FLOAT_INTEGER && self::fromNumber($value) === $exact ? $value : null;
     }
 
     /**
      * Canonical decimal text: no leading zeros, no trailing decimal zeros, no lone point.
      * `'0012.50'` → `'12.5'`.
      */
-    public static function canonical(string $text): string
+    public static function canonicalise(string $text): string
     {
         $parts = explode(self::POINT, $text);
         $whole = ltrim($parts[0], self::ZERO);
@@ -135,9 +135,9 @@ final class ExactDecimal
     /**
      * @return array{string, int} all the digits as one integer, and how many come after the point
      */
-    private static function scaled(int|float|string $value): array
+    private static function toScaled(int|float|string $value): array
     {
-        $parts = explode(self::POINT, \is_string($value) ? $value : self::plain($value));
+        $parts = explode(self::POINT, \is_string($value) ? $value : self::fromNumber($value));
         $decimals = $parts[1] ?? '';
 
         return [$parts[0] . $decimals, \strlen($decimals)];
