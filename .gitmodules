@@ -1,4 +1,4 @@
 [submodule "spec"]
 	path = spec
-	url = https://github.com/mdgascar/mdg-utils-spec.git
+	url = https://github.com/mdgascar/malagasy-intl-spec.git
 	branch = main

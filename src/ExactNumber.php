@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils;
+namespace Mdgascar\MalagasyIntl;
 
-use Mdgascar\MdgUtils\Internal\DecimalText;
+use Mdgascar\MalagasyIntl\Internal\ExactDecimal;
 
 /**
  * A number read from text, kept as its exact decimal digits. `value()` gives an int or float
@@ -35,12 +35,12 @@ final readonly class ExactNumber
     /**
      * The number as an int (whole, up to PHP_INT_MAX) or a float (with decimals it holds exactly).
      *
-     * @throws MdgUtilsException with `ErrorCode::PrecisionLoss` when neither holds every digit;
+     * @throws MalagasyIntlException with `ErrorCode::PrecisionLoss` when neither holds every digit;
      *                          read `digits` instead
      */
     public function value(): int|float
     {
-        return DecimalText::toNumber($this->digits) ?? throw new MdgUtilsException(
+        return ExactDecimal::toNumber($this->digits) ?? throw new MalagasyIntlException(
             ErrorCode::PrecisionLoss,
             \sprintf('%s does not fit an int or float exactly; read ->digits for the exact digits.', $this->digits),
         );

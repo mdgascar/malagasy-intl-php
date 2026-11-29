@@ -1,5 +1,5 @@
 {
-    "name": "mdgascar/mdg-utils",
+    "name": "mdgascar/malagasy-intl",
     "description": "Malagasy number words, Madagascar phone numbers, Ariary amounts and dates, from one shared spec. Zero dependencies.",
     "type": "library",
     "license": "MIT",
@@ -15,16 +15,16 @@
         "validation",
         "words"
     ],
-    "homepage": "https://github.com/mdgascar/mdg-utils-php",
+    "homepage": "https://github.com/mdgascar/malagasy-intl-php",
     "support": {
-        "issues": "https://github.com/mdgascar/mdg-utils-php/issues",
-        "source": "https://github.com/mdgascar/mdg-utils-php",
-        "security": "https://github.com/mdgascar/mdg-utils-php/security/policy"
+        "issues": "https://github.com/mdgascar/malagasy-intl-php/issues",
+        "source": "https://github.com/mdgascar/malagasy-intl-php",
+        "security": "https://github.com/mdgascar/malagasy-intl-php/security/policy"
     },
     "authors": [
         {
             "name": "Mdgascar contributors",
-            "homepage": "https://github.com/mdgascar/mdg-utils-php/graphs/contributors"
+            "homepage": "https://github.com/mdgascar/malagasy-intl-php/graphs/contributors"
         }
     ],
     "require": {
@@ -42,13 +42,13 @@
     },
     "autoload": {
         "psr-4": {
-            "Mdgascar\\MdgUtils\\": "src/"
+            "Mdgascar\\MalagasyIntl\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Mdgascar\\MdgUtils\\Tests\\": "tests/",
-            "Mdgascar\\MdgUtils\\Benchmarks\\": "benchmarks/"
+            "Mdgascar\\MalagasyIntl\\Tests\\": "tests/",
+            "Mdgascar\\MalagasyIntl\\Benchmarks\\": "benchmarks/"
         }
     },
     "config": {
@@ -74,7 +74,7 @@
             "@style-check"
         ],
         "bench": "phpbench run --report=aggregate",
-        "mnd": "phpmnd src tests benchmarks tools --extensions=all --ignore-numbers=0,1,-1 --include-numeric-string --exclude-path=Words/Generated --exclude-path=Phone/Generated --exclude-path=Ariary/Generated --exclude-path=Date/Generated",
+        "mnd": "phpmnd src tests benchmarks tools --extensions=all --ignore-numbers=0,1,-1 --include-numeric-string --exclude-path=NumberWords/Generated --exclude-path=PhoneNumber/Generated --exclude-path=Ariary/Generated --exclude-path=DateTime/Generated",
         "style-check": "php tools/style-check/check.php"
     }
 }

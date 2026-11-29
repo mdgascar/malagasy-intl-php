@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils\Benchmarks;
+namespace Mdgascar\MalagasyIntl\Benchmarks;
 
-use Mdgascar\MdgUtils\Ariary\Ariary;
+use Mdgascar\MalagasyIntl\Ariary\Ariary;
 
 final class AriaryBench
 {

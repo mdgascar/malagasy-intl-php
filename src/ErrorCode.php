@@ -4,10 +4,10 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils;
+namespace Mdgascar\MalagasyIntl;
 
 /**
- * Error code shared by every mdg-utils language port.
+ * Error code shared by every malagasy-intl language port.
  */
 enum ErrorCode: string
 {

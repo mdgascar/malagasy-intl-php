@@ -1,5 +1,5 @@
 {
-  "name": "mdg-utils-php-codegen",
+  "name": "malagasy-intl-php-codegen",
   "private": true,
   "type": "module",
   "description": "Dev-only: generates PHP tables in src/ from the spec/ submodule. Not shipped to Packagist.",

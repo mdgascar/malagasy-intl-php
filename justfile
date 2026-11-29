@@ -1,4 +1,4 @@
-# mdg-utils-php: every command in one place. Run `just` to list them.
+# malagasy-intl-php: every command in one place. Run `just` to list them.
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # List commands

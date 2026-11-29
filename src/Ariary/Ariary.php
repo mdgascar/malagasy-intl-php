@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils\Ariary;
+namespace Mdgascar\MalagasyIntl\Ariary;
 
-use Mdgascar\MdgUtils\Ariary\Generated\Data;
-use Mdgascar\MdgUtils\Ariary\Internal\AmountText;
-use Mdgascar\MdgUtils\ErrorCode;
-use Mdgascar\MdgUtils\Internal\DecimalText;
-use Mdgascar\MdgUtils\MdgUtilsException;
-use Mdgascar\MdgUtils\SafeParseResult;
-use Mdgascar\MdgUtils\Words\Internal\Cardinal;
-use Mdgascar\MdgUtils\Words\NumberSystem;
-use Mdgascar\MdgUtils\Words\NumberWords;
+use Mdgascar\MalagasyIntl\Ariary\Generated\CurrencyFormat;
+use Mdgascar\MalagasyIntl\Ariary\Internal\TypedAmountParser;
+use Mdgascar\MalagasyIntl\ErrorCode;
+use Mdgascar\MalagasyIntl\Internal\ExactDecimal;
+use Mdgascar\MalagasyIntl\MalagasyIntlException;
+use Mdgascar\MalagasyIntl\NumberWords\Internal\CardinalSpeller;
+use Mdgascar\MalagasyIntl\NumberWords\NumberSystem;
+use Mdgascar\MalagasyIntl\NumberWords\NumberWords;
+use Mdgascar\MalagasyIntl\SafeParseResult;
 
 /**
  * An amount in Malagasy Ariary (MGA), whole or decimal.
@@ -47,7 +47,7 @@ final readonly class Ariary
      *
      * Example: `Ariary::fromInt(1500)->amount()` is `1500`.
      *
-     * @throws MdgUtilsException with `ErrorCode::OutOfRange` below 0
+     * @throws MalagasyIntlException with `ErrorCode::OutOfRange` below 0
      */
     public static function fromInt(int $amount): self
     {
@@ -60,7 +60,7 @@ final readonly class Ariary
      *
      * Example: `Ariary::fromText('1500.25')->format()` returns `'Ar 1 500,25'`.
      *
-     * @throws MdgUtilsException with `ErrorCode::InvalidFormat` for text that is not plain decimal
+     * @throws MalagasyIntlException with `ErrorCode::InvalidFormat` for text that is not plain decimal
      */
     public static function fromText(string $amount): self
     {
@@ -72,7 +72,7 @@ final readonly class Ariary
      *
      * Example: `Ariary::parse('1 500,50 Ar')->amount()` returns `1500.5`.
      *
-     * @throws MdgUtilsException with `ErrorCode::PrecisionLoss` when neither an int nor a float
+     * @throws MalagasyIntlException with `ErrorCode::PrecisionLoss` when neither an int nor a float
      *                          holds every digit; read `digits` instead
      */
     public function amount(): int|float
@@ -85,7 +85,7 @@ final readonly class Ariary
      *
      * Example: `Ariary::fromFloat(1500.5)->format()` returns `'Ar 1 500,5'`.
      *
-     * @throws MdgUtilsException with `ErrorCode::InvalidType` for NAN or INF,
+     * @throws MalagasyIntlException with `ErrorCode::InvalidType` for NAN or INF,
      *                          `ErrorCode::OutOfRange` below 0 or above 9 007 199 254 740 991
      */
     public static function fromFloat(float $amount): self
@@ -101,14 +101,14 @@ final readonly class Ariary
      *
      * Example: `Ariary::parse('1 500,50 Ar')->amount()` is `1500.5`.
      *
-     * @throws MdgUtilsException with `ErrorCode::InvalidFormat` (signs, a dot as decimal point by
+     * @throws MalagasyIntlException with `ErrorCode::InvalidFormat` (signs, a dot as decimal point by
      *                          default), or `ErrorCode::InvalidType` when `$grouping` and
      *                          `$decimal` are the same character
      */
     public static function parse(string $text, ?Grouping $grouping = null, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): self
     {
         $amount = self::read($text, $grouping, $decimal);
-        if ($amount instanceof MdgUtilsException) {
+        if ($amount instanceof MalagasyIntlException) {
             throw $amount;
         }
 
@@ -135,11 +135,11 @@ final readonly class Ariary
     public static function safeParse(mixed $text, ?Grouping $grouping = null, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): SafeParseResult
     {
         if (!\is_string($text)) {
-            return SafeParseResult::failure(new MdgUtilsException(ErrorCode::InvalidType, 'Expected the amount as a string.'));
+            return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the amount as a string.'));
         }
         $amount = self::read($text, $grouping, $decimal);
 
-        return $amount instanceof MdgUtilsException ? SafeParseResult::failure($amount) : SafeParseResult::success($amount);
+        return $amount instanceof MalagasyIntlException ? SafeParseResult::failure($amount) : SafeParseResult::success($amount);
     }
 
     /**
@@ -149,13 +149,13 @@ final readonly class Ariary
      *
      * @param int|float|string $francs a number, or plain decimal text read exactly
      *
-     * @throws MdgUtilsException with `ErrorCode::OutOfRange` below 0, `ErrorCode::InvalidType`
+     * @throws MalagasyIntlException with `ErrorCode::OutOfRange` below 0, `ErrorCode::InvalidType`
      *                          for NAN or INF, `ErrorCode::InvalidFormat` for text that is not
      *                          plain decimal
      */
     public static function fromFmg(int|float|string $francs): self
     {
-        return new self(DecimalText::divide(self::anyDigits($francs), Data::FRANC_DIVISION_FACTOR));
+        return new self(ExactDecimal::divide(self::anyDigits($francs), CurrencyFormat::FRANC_DIVISION_FACTOR));
     }
 
     /**
@@ -163,12 +163,12 @@ final readonly class Ariary
      *
      * Example: `Ariary::formatFmg(7500)` returns `'Fmg 7 500'`.
      *
-     * @throws MdgUtilsException with `ErrorCode::OutOfRange`, or `ErrorCode::InvalidType` for NAN,
+     * @throws MalagasyIntlException with `ErrorCode::OutOfRange`, or `ErrorCode::InvalidType` for NAN,
      *                          INF, or the same character for grouping and decimal
      */
     public static function formatFmg(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::Before, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): string
     {
-        return self::layOut(self::anyDigits($francs), Data::FRANC_SYMBOL, $position, self::separators($grouping, $decimal));
+        return self::layOut(self::anyDigits($francs), CurrencyFormat::FRANC_SYMBOL, $position, self::separators($grouping, $decimal));
     }
 
     /**
@@ -176,11 +176,11 @@ final readonly class Ariary
      *
      * Example: `Ariary::formatFmgCode(7500)` returns `'MGF 7 500'`.
      *
-     * @throws MdgUtilsException as `formatFmg()`
+     * @throws MalagasyIntlException as `formatFmg()`
      */
     public static function formatFmgCode(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::Before, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): string
     {
-        return self::layOut(self::anyDigits($francs), Data::FRANC_CODE, $position, self::separators($grouping, $decimal));
+        return self::layOut(self::anyDigits($francs), CurrencyFormat::FRANC_CODE, $position, self::separators($grouping, $decimal));
     }
 
     /**
@@ -190,11 +190,11 @@ final readonly class Ariary
      * Example: `Ariary::fromInt(1500)->format(Grouping::Dot, SymbolPosition::After)` returns `'1.500 Ar'`;
      * `Ariary::fromInt(1500)->format(currency: CurrencyDisplay::Code)` returns `'MGA 1 500'`.
      *
-     * @throws MdgUtilsException with `ErrorCode::InvalidType` when `$grouping` and `$decimal` are the same character
+     * @throws MalagasyIntlException with `ErrorCode::InvalidType` when `$grouping` and `$decimal` are the same character
      */
     public function format(Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::Before, DecimalSeparator $decimal = DecimalSeparator::DEFAULT, CurrencyDisplay $currency = CurrencyDisplay::Symbol): string
     {
-        $symbol = $currency === CurrencyDisplay::Code ? Data::CURRENCY_CODE : Data::CURRENCY_SYMBOL;
+        $symbol = $currency === CurrencyDisplay::Code ? CurrencyFormat::CURRENCY_CODE : CurrencyFormat::CURRENCY_SYMBOL;
 
         return self::layOut($this->digits, $symbol, $position, self::separators($grouping, $decimal));
     }
@@ -209,7 +209,7 @@ final readonly class Ariary
     {
         $parts = explode(self::POINT, $this->digits);
 
-        return Cardinal::parts($parts[0], $parts[1] ?? null, $system) . ' ' . Data::CURRENCY_WORD;
+        return CardinalSpeller::parts($parts[0], $parts[1] ?? null, $system) . ' ' . CurrencyFormat::CURRENCY_WORD;
     }
 
     /**
@@ -220,11 +220,11 @@ final readonly class Ariary
      * Example: `Ariary::spellText('2000000000000000.9')` returns
      * `'roa tapitrisa lavitrisa faingo sivy ariary'`.
      *
-     * @throws MdgUtilsException with `ErrorCode::InvalidFormat` for text that is not plain decimal
+     * @throws MalagasyIntlException with `ErrorCode::InvalidFormat` for text that is not plain decimal
      */
     public static function spellText(string $amount, NumberSystem $system = NumberSystem::Standard): string
     {
-        return NumberWords::spell($amount, $system) . ' ' . Data::CURRENCY_WORD;
+        return NumberWords::spell($amount, $system) . ' ' . CurrencyFormat::CURRENCY_WORD;
     }
 
     /**
@@ -232,7 +232,7 @@ final readonly class Ariary
      *
      * Example: `Ariary::fromFloat(0.07)->toFmg()` returns `0.35` (never `0.35000000000000003`).
      *
-     * @throws MdgUtilsException with `ErrorCode::PrecisionLoss` when neither an int nor a float
+     * @throws MalagasyIntlException with `ErrorCode::PrecisionLoss` when neither an int nor a float
      *                          holds the francs exactly; use `toFmgDigits()` instead
      */
     public function toFmg(): int|float
@@ -247,22 +247,22 @@ final readonly class Ariary
      */
     public function toFmgDigits(): string
     {
-        return DecimalText::multiply($this->digits, Data::FRANCS_PER_ARIARY);
+        return ExactDecimal::multiply($this->digits, CurrencyFormat::FRANCS_PER_ARIARY);
     }
 
-    private static function read(string $text, ?Grouping $grouping, DecimalSeparator $decimal): self|MdgUtilsException
+    private static function read(string $text, ?Grouping $grouping, DecimalSeparator $decimal): self|MalagasyIntlException
     {
         if ($grouping?->separator() === $decimal->separator()) {
             return self::sameSeparators();
         }
-        $digits = AmountText::read($text, $grouping?->separator(), $decimal->separator());
+        $digits = TypedAmountParser::read($text, $grouping?->separator(), $decimal->separator());
 
-        return $digits instanceof MdgUtilsException ? $digits : new self(DecimalText::canonical($digits));
+        return $digits instanceof MalagasyIntlException ? $digits : new self(ExactDecimal::canonical($digits));
     }
 
     private static function exactNumber(string $digits): int|float
     {
-        return DecimalText::toNumber($digits) ?? throw new MdgUtilsException(
+        return ExactDecimal::toNumber($digits) ?? throw new MalagasyIntlException(
             ErrorCode::PrecisionLoss,
             \sprintf('%s does not fit an int or float exactly; read the exact digits instead.', $digits),
         );
@@ -275,35 +275,35 @@ final readonly class Ariary
 
     private static function checkedText(string $text): string
     {
-        if (\strlen($text) > Data::MAX_TEXT_LENGTH || preg_match(self::DECIMAL_TEXT, $text) !== 1) {
-            throw new MdgUtilsException(
+        if (\strlen($text) > CurrencyFormat::MAX_TEXT_LENGTH || preg_match(self::DECIMAL_TEXT, $text) !== 1) {
+            throw new MalagasyIntlException(
                 ErrorCode::InvalidFormat,
-                \sprintf('Amount text is digits with an optional .decimals, at most %d characters.', Data::MAX_TEXT_LENGTH),
+                \sprintf('Amount text is digits with an optional .decimals, at most %d characters.', CurrencyFormat::MAX_TEXT_LENGTH),
             );
         }
 
-        return DecimalText::canonical($text);
+        return ExactDecimal::canonical($text);
     }
 
     /** A number's exact digits: an int as it is, a float finite and within its exact range. */
     private static function checked(int|float $value): string
     {
         if (\is_float($value) && !is_finite($value)) {
-            throw new MdgUtilsException(ErrorCode::InvalidType, 'Amounts are finite numbers.');
+            throw new MalagasyIntlException(ErrorCode::InvalidType, 'Amounts are finite numbers.');
         }
-        if ($value < Data::MIN_AMOUNT || (\is_float($value) && $value > DecimalText::MAX_EXACT_FLOAT_INTEGER)) {
-            throw new MdgUtilsException(
+        if ($value < CurrencyFormat::MIN_AMOUNT || (\is_float($value) && $value > ExactDecimal::MAX_EXACT_FLOAT_INTEGER)) {
+            throw new MalagasyIntlException(
                 ErrorCode::OutOfRange,
-                \sprintf('Amounts go from %d to %d, or to %d with decimals.', Data::MIN_AMOUNT, PHP_INT_MAX, DecimalText::MAX_EXACT_FLOAT_INTEGER),
+                \sprintf('Amounts go from %d to %d, or to %d with decimals.', CurrencyFormat::MIN_AMOUNT, PHP_INT_MAX, ExactDecimal::MAX_EXACT_FLOAT_INTEGER),
             );
         }
 
-        return DecimalText::plain($value);
+        return ExactDecimal::plain($value);
     }
 
-    private static function sameSeparators(): MdgUtilsException
+    private static function sameSeparators(): MalagasyIntlException
     {
-        return new MdgUtilsException(ErrorCode::InvalidType, 'Grouping and decimal separators must be different characters.');
+        return new MalagasyIntlException(ErrorCode::InvalidType, 'Grouping and decimal separators must be different characters.');
     }
 
     /**
@@ -324,15 +324,15 @@ final readonly class Ariary
     private static function layOut(string $digits, string $symbol, SymbolPosition $position, array $separators): string
     {
         $parts = explode(self::POINT, $digits);
-        $groups = array_map(strrev(...), array_reverse(str_split(strrev($parts[0]), Data::GROUP_SIZE)));
+        $groups = array_map(strrev(...), array_reverse(str_split(strrev($parts[0]), CurrencyFormat::GROUP_SIZE)));
         $text = implode($separators['grouping'], $groups);
         if (isset($parts[1])) {
             $text .= $separators['decimal'] . $parts[1];
         }
 
         return match ($position) {
-            SymbolPosition::Before => $symbol . Data::SYMBOL_SEPARATOR . $text,
-            SymbolPosition::After => $text . Data::SYMBOL_SEPARATOR . $symbol,
+            SymbolPosition::Before => $symbol . CurrencyFormat::SYMBOL_SEPARATOR . $text,
+            SymbolPosition::After => $text . CurrencyFormat::SYMBOL_SEPARATOR . $symbol,
         };
     }
 }

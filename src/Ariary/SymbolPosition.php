@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils\Ariary;
+namespace Mdgascar\MalagasyIntl\Ariary;
 
 /**
  * Where the currency symbol goes when formatting.
