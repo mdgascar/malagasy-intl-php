@@ -61,8 +61,8 @@ final readonly class MalagasyDate
      *
      * @throws MdgUtilsException with `ErrorCode::InvalidFormat` for text in no style, a day that
      *                          does not exist or a wrong weekday, `ErrorCode::OutOfRange` outside
-     *                          years 1–9999, `ErrorCode::Ambiguous` when two styles read different
-     *                          dates (only for years up to 31, such as `5 Mey 12`; pass the style)
+     *                          years 1–9999. Without a style, the styles are tried in order and
+     *                          the first that reads wins (`5 Mey 12` is 5 May of year 12)
      */
     public static function parse(string $text, ?DateStyle $style = null): self
     {
@@ -191,7 +191,6 @@ final readonly class MalagasyDate
             return new MdgUtilsException(ErrorCode::InvalidFormat, \sprintf('Dates are at most %d characters.', Data::MAX_READ_LENGTH));
         }
         $trimmed = trim($text, " \t\n\r\0\x0B\u{00A0}");
-        $dates = [];
         $failure = null;
         foreach ($style === null ? DateStyle::cases() : [$style] as $candidate) {
             $fields = DateReader::read($trimmed, $candidate);
@@ -199,28 +198,13 @@ final readonly class MalagasyDate
                 continue;
             }
             $date = self::fromFields($fields);
-            if ($date instanceof MdgUtilsException) {
-                $failure ??= $date;
-            } else {
-                $dates[$date->format(DateStyle::Short)] = $date;
+            if (!$date instanceof MdgUtilsException) {
+                return $date;
             }
+            $failure ??= $date;
         }
 
-        return self::oneDate($dates, $failure);
-    }
-
-    /**
-     * A text two styles read as different dates ('5 Mey 12': May is 'Mey' in both) is ambiguous.
-     *
-     * @param array<string, self> $dates
-     */
-    private static function oneDate(array $dates, ?MdgUtilsException $failure): self|MdgUtilsException
-    {
-        if (\count($dates) > 1) {
-            return new MdgUtilsException(ErrorCode::Ambiguous, 'This text reads as more than one date; pass the style.');
-        }
-
-        return array_values($dates)[0] ?? $failure ?? new MdgUtilsException(ErrorCode::InvalidFormat, 'Expected a date such as 23 Novambra 2026 or 23/11/2026.');
+        return $failure ?? new MdgUtilsException(ErrorCode::InvalidFormat, 'Expected a date such as 23 Novambra 2026 or 23/11/2026.');
     }
 
     /**

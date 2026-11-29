@@ -6,6 +6,14 @@ version in the first heading below and creates the GitHub release; Packagist pic
 What changed in the behaviour itself is in the
 [spec changelog](https://mdgascar.github.io/mdg-utils-docs/docs/changelog/).
 
+## 0.12.0
+
+Implements spec 0.11.0.
+
+- **Breaking:** `ErrorCode::Ambiguous` is gone. `NumberWords::parse()` reads up to 15 digits
+  before and after `faingo` and throws `ErrorCode::OutOfRange` above. `MalagasyDate::parse()`
+  without a style tries the styles in order: `5 Mey 12` is 5 May of year 12.
+
 ## 0.11.0
 
 Implements spec 0.10.0.

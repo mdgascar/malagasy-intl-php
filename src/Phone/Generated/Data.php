@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Mdgascar\MdgUtils\Phone\Generated;
 
 /**
- * Lookup tables from spec/modules/phone/data.yaml (spec 0.10.0).
+ * Lookup tables from spec/modules/phone/data.yaml (spec 0.11.0).
  *
  * @internal
  */

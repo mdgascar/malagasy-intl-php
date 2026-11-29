@@ -24,6 +24,8 @@ interface WordsData {
     readonly min: number;
     readonly maxTextLength: number;
     readonly maxWordsLength: number;
+  readonly maxReadDigits: number;
+    readonly maxReadDigits: number;
   };
 }
 
@@ -42,6 +44,7 @@ interface WordsTables {
   readonly minValue: number;
   readonly maxTextLength: number;
   readonly maxWordsLength: number;
+  readonly maxReadDigits: number;
   readonly ordinalFirst: string;
   readonly ordinalPrefix: string;
   readonly ordinalPrefixBeforeVowel: string;
@@ -147,6 +150,7 @@ function wordsTables(data: WordsData): WordsTables {
     minValue: data.limits.min,
     maxTextLength: data.limits.maxTextLength,
     maxWordsLength: data.limits.maxWordsLength,
+    maxReadDigits: data.limits.maxReadDigits,
     ordinalFirst: data.ordinals.first.word,
     ordinalPrefix: data.ordinals.prefix.word,
     ordinalPrefixBeforeVowel: data.ordinals.prefixBeforeVowel.word,
@@ -233,6 +237,11 @@ export function emit(data: WordsData, source: string): PhpOutput[] {
             name: "MAX_WORDS_LENGTH",
             type: "int",
             value: tables.maxWordsLength,
+          },
+          {
+            name: "MAX_READ_DIGITS",
+            type: "int",
+            value: tables.maxReadDigits,
           },
           { name: "ORDINAL_FIRST", type: "string", value: tables.ordinalFirst },
           {

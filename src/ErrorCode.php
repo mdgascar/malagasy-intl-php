@@ -25,7 +25,4 @@ enum ErrorCode: string
 
     /** The value is exact in the text but the port's number type cannot hold it exactly; ask for the exact text instead. */
     case PrecisionLoss = 'PRECISION_LOSS';
-
-    /** The text reads as more than one value, so none is chosen. */
-    case Ambiguous = 'AMBIGUOUS';
 }
