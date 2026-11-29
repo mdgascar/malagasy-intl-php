@@ -23,7 +23,7 @@ final class AmountText
     private const string DECIMALS = '/^[0-9]+$/';
     private const string IS_SPACE = '/^[\s\p{Zs}]$/u';
     private const string POINT = '.';
-    // The whole part and, at most, the decimals.
+    /** The whole part and, at most, the decimals. */
     private const int MAX_PARTS = 2;
 
     /** @var array<string, array{whitespace: ?string, grouped: string}> */

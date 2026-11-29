@@ -48,7 +48,6 @@ final readonly class SafeParseResult
      */
     public static function failure(MdgUtilsException $error): self
     {
-        // No value to infer T from: a failure fits any SafeParseResult<T> (T is covariant).
         /** @var self<never> $failure */
         $failure = new self(false, null, $error);
 

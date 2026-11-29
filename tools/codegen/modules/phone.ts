@@ -1,4 +1,4 @@
-// phone: spec data → lookup tables → PHP files.
+/** phone: spec data → lookup tables → PHP files. */
 import type { PhpOutput } from "./shared.ts";
 import {
   dataClass,
@@ -73,7 +73,6 @@ function phoneTables(data: PhoneData): PhoneTables {
     operatorPrefixLength: operatorByPrefix[0]?.[0].length ?? 0,
     fixedZonePrefix: data.fixedZones.prefix,
     fixedZoneDigits: data.fixedZones.zones.map((zone) => zone.digit),
-    // Longest prefix first, so the most precise area wins.
     areas: [...data.areas.entries].sort(
       (left, right) => right.prefix.length - left.prefix.length,
     ),
@@ -146,7 +145,6 @@ export function emit(data: PhoneData, source: string): PhpOutput[] {
             name: "OPERATOR_BY_PREFIX",
             type: "array",
             value: Object.fromEntries(tables.operatorByPrefix),
-            // PHP stores numeric-string keys such as '34' as integers.
             varDoc: "array<int|string, string>",
           },
           {

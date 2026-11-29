@@ -23,11 +23,11 @@ use Mdgascar\MdgUtils\SafeParseResult;
  */
 final readonly class PhoneNumber
 {
-    // Bounded so a parser that reads user input never scans unbounded text.
+    /** Bounded so a parser that reads user input never scans unbounded text. */
     private const int MAX_INPUT_LENGTH = 32;
-    // Spaces (including Unicode spaces such as NBSP), dashes, dots and parentheses.
+    /** Spaces (including Unicode spaces such as NBSP), dashes, dots and parentheses. */
     private const string SEPARATORS = '/[\s\p{Zs}().-]/u';
-    // A national significant number never starts with the trunk prefix 0 (ITU-T E.164).
+    /** A national significant number never starts with the trunk prefix 0 (ITU-T E.164). */
     private const string NATIONAL_NUMBER_DIGITS = '/^[1-9][0-9]*$/';
 
     public string $e164;
@@ -131,7 +131,7 @@ final readonly class PhoneNumber
         return new self($nationalNumber, Operator::from($operatorId), $type);
     }
 
-    // The town of a geographic number, as the plan lists it; the longest prefix comes first.
+    /** The town of a geographic number, as the plan lists it; the longest prefix comes first. */
     private static function areaOf(string $nationalNumber): ?PhoneArea
     {
         foreach (Data::AREAS as $area) {

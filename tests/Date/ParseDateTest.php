@@ -13,7 +13,7 @@ final class ParseDateTest extends TestCase
 {
     private const int RANDOM_SEED = 2026;
     private const int FUZZ_RUNS = 500;
-    // From year 32 no year can pass for a day, so no two styles read one text differently.
+    /** From year 32 no year can pass for a day, so no two styles read one text differently. */
     private const int FIRST_YEAR_NO_STYLE_COLLIDES = 32;
     private const int MAX_YEAR = 9999;
     private const int MONTHS = 12;

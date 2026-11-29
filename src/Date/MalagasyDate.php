@@ -23,7 +23,7 @@ use Mdgascar\MdgUtils\SafeParseResult;
 final readonly class MalagasyDate
 {
     private const string ISO_DATE = '/^(?<year>[0-9]{4})-(?<month>[0-9]{2})-(?<day>[0-9]{2})$/';
-    // CLDR pattern letters used by the spec styles; longest first so MMMM wins over MM.
+    /** CLDR pattern letters used by the spec styles; longest first so MMMM wins over MM. */
     private const string PATTERN_TOKEN = '/EEEE|MMMM|MMM|MM|dd|d|y/';
     private const string TWO_DIGITS = '%02d';
     private const string ISO_FORMAT = '!Y-m-d';

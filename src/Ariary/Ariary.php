@@ -32,7 +32,7 @@ use Mdgascar\MdgUtils\Words\NumberWords;
 final readonly class Ariary
 {
     private const string POINT = '.';
-    // Spec words rule 13: ASCII digits, then optionally a point and more digits.
+    /** Spec words rule 13: ASCII digits, then optionally a point and more digits. */
     private const string DECIMAL_TEXT = '/^[0-9]+(?:\.[0-9]+)?$/D';
 
     /**
@@ -285,7 +285,7 @@ final readonly class Ariary
         return DecimalText::canonical($text);
     }
 
-    // A number's exact digits: an int as it is, a float finite and within its exact range.
+    /** A number's exact digits: an int as it is, a float finite and within its exact range. */
     private static function checked(int|float $value): string
     {
         if (\is_float($value) && !is_finite($value)) {
@@ -324,7 +324,6 @@ final readonly class Ariary
     private static function layOut(string $digits, string $symbol, SymbolPosition $position, array $separators): string
     {
         $parts = explode(self::POINT, $digits);
-        // Split from the right: reverse, cut into groups, then restore each group and their order.
         $groups = array_map(strrev(...), array_reverse(str_split(strrev($parts[0]), Data::GROUP_SIZE)));
         $text = implode($separators['grouping'], $groups);
         if (isset($parts[1])) {

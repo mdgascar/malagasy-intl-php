@@ -1,4 +1,4 @@
-// date: spec data → lookup tables → PHP files.
+/** date: spec data → lookup tables → PHP files. */
 import type { PhpOutput } from "./shared.ts";
 import {
   dataClass,

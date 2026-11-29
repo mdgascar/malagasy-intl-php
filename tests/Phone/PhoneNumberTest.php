@@ -16,10 +16,12 @@ final class PhoneNumberTest extends TestCase
 {
     private const int RANDOM_SEED = 2026;
     private const int FUZZ_RUNS = 2000;
-    // Longer than most phone spellings, short enough to stay under the 32-character limit often.
+    /**
+     * Longer than most phone spellings, short enough to stay under the 32-character limit often.
+     */
     private const int FUZZ_MAX_INPUT_LENGTH = 20;
     private const string YAS_NUMBER_WITH_NEW_PREFIX = '0381234567';
-    // A phone number given as an integer instead of a string.
+    /** A phone number given as an integer instead of a string. */
     private const int NUMBER_NOT_A_STRING = 341234567;
 
     public function testTryParseReturnsThePhoneNumberForValidInput(): void

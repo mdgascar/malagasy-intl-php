@@ -1,4 +1,4 @@
-// Shapes of spec entries used by several modules.
+/** Shapes of spec entries used by several modules. */
 
 export interface Valued {
   readonly value: number;

@@ -93,7 +93,7 @@ final class DateReader
         };
     }
 
-    // The number a capture stands for: a name's index, or the digits.
+    /** The number a capture stands for: a name's index, or the digits. */
     private static function value(string $token, string $text): int
     {
         $names = match ($token) {

@@ -18,14 +18,16 @@ final class AriaryTest extends TestCase
     private const int RANDOM_SEED = 2026;
     private const int FUZZ_RUNS = 2000;
     private const int FUZZ_MAX_INPUT_LENGTH = 20;
-    // Largest supported amount (spec/modules/ariary/data.yaml limits.max).
-    // The spec sets no max: amounts stop where an int stops.
+    /**
+     * Largest supported amount (spec/modules/ariary/data.yaml limits.max).
+     * The spec sets no max: amounts stop where an int stops.
+     */
     private const int LARGEST_SUPPORTED_AMOUNT = PHP_INT_MAX;
-    // A dot is not a decimal point by default.
+    /** A dot is not a decimal point by default. */
     private const string DOT_DECIMAL_TEXT = '1.5';
-    // Every other run uses a decimal amount.
+    /** Every other run uses a decimal amount. */
     private const int DECIMAL_EVERY = 2;
-    // PHP_INT_MAX + 1 on 64-bit, written as text because no int can hold it.
+    /** PHP_INT_MAX + 1 on 64-bit, written as text because no int can hold it. */
     private const string FIRST_AMOUNT_TOO_LARGE = '9 223 372 036 854 775 808';
     private const string LONGER_THAN_ANY_INT = '10 000 000 000 000 000 000';
     private const string LARGEST_AMOUNT_TEXT = 'Ar 9 223 372 036 854 775 807';

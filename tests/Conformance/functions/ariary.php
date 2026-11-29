@@ -9,8 +9,10 @@ use Mdgascar\MdgUtils\Ariary\Grouping;
 use Mdgascar\MdgUtils\Ariary\SymbolPosition;
 use Mdgascar\MdgUtils\Words\NumberSystem;
 
-// Spec options → PHP enums. Unknown names raise ValueError, which this port reports as
-// INVALID_TYPE (docs/adr/0002).
+/**
+ * Spec options → PHP enums. Unknown names raise ValueError, which this port reports as
+ * INVALID_TYPE (docs/adr/0002).
+ */
 $grouping = static fn(array $options): ?Grouping => isset($options['grouping'])
     // @phpstan-ignore argument.type
     ? Grouping::from($options['grouping'])
@@ -31,7 +33,7 @@ $layout = static fn(array $options): array => [
     SymbolPosition::from($options['symbolPosition'] ?? SymbolPosition::Before->value),
     $decimal($options),
 ];
-// Spec option `{currencyDisplay}` → `CurrencyDisplay`.
+/** Spec option `{currencyDisplay}` → `CurrencyDisplay`. */
 // @phpstan-ignore argument.type
 $currency = static fn(array $options): CurrencyDisplay => CurrencyDisplay::from($options['currencyDisplay'] ?? CurrencyDisplay::Symbol->value);
 
@@ -48,7 +50,7 @@ $reading = static function (array $options) use ($grouping, $decimal): array {
     return [$grouping($options), $decimal($options)];
 };
 
-// The spec option `{as}`: the value (`number`, the default) or the exact digits (`text`).
+/** The spec option `{as}`: the value (`number`, the default) or the exact digits (`text`). */
 $isText = static function (array $options): bool {
     if (array_diff(array_keys($options), ['as']) !== []) {
         throw new ValueError('Converting takes only the as option.');
@@ -61,7 +63,7 @@ $isText = static function (array $options): bool {
     };
 };
 
-// YAML floats (1.5, .nan) go to fromFloat, text to fromText, everything else to fromInt.
+/** YAML floats (1.5, .nan) go to fromFloat, text to fromText, everything else to fromInt. */
 $amount = static fn(mixed $value): Ariary => match (true) {
     is_float($value) => Ariary::fromFloat($value),
     is_string($value) => Ariary::fromText($value),
@@ -69,7 +71,9 @@ $amount = static fn(mixed $value): Ariary => match (true) {
     default => Ariary::fromInt($value),
 };
 
-// Arguments arrive untyped from YAML on purpose: wrong types fail with TypeError (INVALID_TYPE).
+/**
+ * Arguments arrive untyped from YAML on purpose: wrong types fail with TypeError (INVALID_TYPE).
+ */
 return [
     'formatAriary' => static fn(mixed $value, array $options = []): string => $amount($value)->format(...[...$layout($options), $currency($options)]),
     'parseAriary' => static function (mixed $text, array $options = []) use ($reading, $isText): int|float|string {

@@ -21,12 +21,12 @@ final class NumberWords
     private const string ONE = '1';
     private const string ZERO_DIGIT = '0';
     private const string DECIMAL_POINT = '.';
-    // Rule 13: ASCII digits, then optionally a point and more digits. Nothing else.
+    /** Rule 13: ASCII digits, then optionally a point and more digits. Nothing else. */
     private const string DECIMAL_TEXT = '/^(?<whole>[0-9]+)(?:\.(?<decimals>[0-9]+))?$/D';
     private const string DIGIT_TEXT = '/^[0-9]+$/D';
     private const string SPACES = '/[\s\p{Zs}]+/u';
     private const string APOSTROPHES = "/[\u{2018}\u{2019}\u{02BC}`\u{00B4}]/u";
-    // Older spellings of "ambin'ny" (dictionary: "ambin' ny"; Assimil: "amby ny").
+    /** Older spellings of "ambin'ny" (dictionary: "ambin' ny"; Assimil: "amby ny"). */
     private const string SPLIT_AMBINNY = "/\\bambin' ny\\b|\\bamby ny\\b/u";
 
     /**
@@ -91,7 +91,7 @@ final class NumberWords
         return self::words($parts[0], $parts[1] ?? null, $system);
     }
 
-    // The whole digits, then "faingo" and the decimals when there are any.
+    /** The whole digits, then "faingo" and the decimals when there are any. */
     private static function words(string $whole, ?string $decimals, NumberSystem $system): string
     {
         return Cardinal::parts($whole, $decimals, $system);
@@ -197,7 +197,7 @@ final class NumberWords
         };
     }
 
-    // Case, apostrophes, spacing and older spellings do not change the number.
+    /** Case, apostrophes, spacing and older spellings do not change the number. */
     private static function normalise(string $text): string
     {
         $words = mb_strtolower(trim((string) preg_replace(self::SPACES, ' ', $text)));

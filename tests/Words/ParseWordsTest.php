@@ -16,7 +16,7 @@ final class ParseWordsTest extends TestCase
     private const int FUZZ_RUNS = 300;
     private const int TWO_THOUSAND = 2000;
     private const string TWO_THOUSAND_DIGITS = '2000';
-    // Past the 4096-character limit.
+    /** Past the 4096-character limit. */
     private const int TOO_LONG_REPEATS = 1100;
 
     public function testReadsBackEveryNumberSpellWritesInBothSystems(): void

@@ -12,7 +12,7 @@ final class MalagasyDateTest extends TestCase
 {
     private const int RANDOM_SEED = 2026;
     private const int FUZZ_RUNS = 2000;
-    // Four-digit years, so the CLDR short style (y-MM-dd) writes them exactly as ISO text.
+    /** Four-digit years, so the CLDR short style (y-MM-dd) writes them exactly as ISO text. */
     private const int FIRST_FOUR_DIGIT_YEAR = 1000;
     private const int LAST_SUPPORTED_YEAR = 9999;
     private const int DECEMBER = 12;

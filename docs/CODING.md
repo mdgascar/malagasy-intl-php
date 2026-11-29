@@ -21,13 +21,13 @@ checked by a tool rather than by memory.
 
 ## Comments and documentation
 
-- **No comments that restate code.** If a line needs a comment to be understood, rename or
-  extract until it doesn't.
-- **Comments only for "why":** a non-obvious rule of the Malagasy language, a link to the
-  official source, a workaround for a known platform bug.
-- **Public API docs are required.** Every exported function gets TSDoc with one `@example`
-  (ESLint `jsdoc/require-example`, `tsdoc/syntax`; API Extractor fails on undocumented
-  exports). Every public PHP method gets a PHPDoc summary with an example.
+- **No comments inside code.** A line that needs a comment needs a better name or an
+  extracted function. The "why" (a rule of the Malagasy language, a source, a trade-off) goes
+  in the docblock of the constant, function or class it explains.
+- **Docblocks only:** every exported function and class has a docblock with one example;
+  private helpers may have a short prose docblock.
+- **No em dash** in code, comments or docs.
+- `composer style-check` fails on an inline comment or an em dash, and runs in `just lint`.
 
 ## Choosing a pattern
 
