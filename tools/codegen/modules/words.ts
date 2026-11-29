@@ -233,7 +233,11 @@ export function emit(data: WordsData, source: string): PhpOutput[] {
             value: tables.maxWordsLength,
           },
           { name: "ORDINAL_FIRST", type: "string", value: tables.ordinalFirst },
-          { name: "ORDINAL_PREFIX", type: "string", value: tables.ordinalPrefix },
+          {
+            name: "ORDINAL_PREFIX",
+            type: "string",
+            value: tables.ordinalPrefix,
+          },
           {
             name: "ORDINAL_PREFIX_BEFORE_VOWEL",
             type: "string",

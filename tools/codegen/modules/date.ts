@@ -26,7 +26,10 @@ interface DateData {
     readonly before: string;
     readonly more: string;
   };
-  readonly fractions: readonly { readonly minutes: number; readonly word: string }[];
+  readonly fractions: readonly {
+    readonly minutes: number;
+    readonly word: string;
+  }[];
   readonly dayParts: readonly {
     readonly from: number;
     readonly to: number;

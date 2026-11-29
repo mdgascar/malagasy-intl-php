@@ -2,7 +2,7 @@
 // reformatted, so the drift check compares exactly what this module prints).
 
 export const GENERATED_HEADER =
-  "// GENERATED — edit spec/ instead. Run `just codegen` to refresh.";
+  "// GENERATED: edit spec/ instead. Run `just codegen` to refresh.";
 export const ROOT_NAMESPACE = "Mdgascar\\MdgUtils";
 export const INDENT = "    ";
 
