@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\PhoneNumber\Generated;
 
 /**
- * Lookup tables from spec/modules/phone-number/data.yaml (spec 0.12.0).
+ * Lookup tables from spec/modules/phone-number/data.yaml (spec 0.13.0).
  *
  * @internal
  */
