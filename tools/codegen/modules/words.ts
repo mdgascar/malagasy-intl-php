@@ -1,4 +1,4 @@
-// words: spec data → lookup tables → PHP files.
+/** words: spec data → lookup tables → PHP files. */
 import type { PhpOutput, Valued, Worded } from "./shared.ts";
 import { dataClass, ROOT_NAMESPACE } from "../emit.ts";
 
@@ -48,15 +48,17 @@ interface WordsTables {
   readonly vowels: readonly string[];
 }
 
-// A group word, the power of ten it stands for, and how many digits its count takes
-// (null for the largest group, whose count has no limit).
+/**
+ * A group word, the power of ten it stands for, and how many digits its count takes
+ * (null for the largest group, whose count has no limit).
+ */
 interface Scale {
   readonly word: string;
   readonly exponent: number;
   readonly countDigits: number | null;
 }
 
-// Place values of the digits each word table covers.
+/** Place values of the digits each word table covers. */
 const UNIT_STEP = 1;
 
 const TEN_STEP = 10;
@@ -152,7 +154,7 @@ function wordsTables(data: WordsData): WordsTables {
   };
 }
 
-// countDigits null = no limit (the largest group).
+/** countDigits null = no limit (the largest group). */
 const SCALE_TYPE =
   "non-empty-list<array{word: string, exponent: int, countDigits: int|null}>";
 

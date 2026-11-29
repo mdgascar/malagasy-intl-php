@@ -1,5 +1,7 @@
-// spec/ → PHP constants under src/. Generated files are written verbatim, so
-// `git diff --exit-code src` after `just codegen` detects drift between spec and code.
+/**
+ * spec/ → PHP constants under src/. Generated files are written verbatim, so
+ * `git diff --exit-code src` after `just codegen` detects drift between spec and code.
+ */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
@@ -18,7 +20,7 @@ import { moduleFiles } from "./modules/index.ts";
 const specVersion = readSpecVersion();
 const errors = readErrors();
 
-// One folder per module under src/, generated files written verbatim.
+/** One folder per module under src/, generated files written verbatim. */
 const phpSourceDir = join(ROOT_DIR, "src");
 function writePhp(relativePath: string, source: string): void {
   const path = join(phpSourceDir, relativePath);

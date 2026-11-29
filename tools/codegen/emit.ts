@@ -1,5 +1,7 @@
-// PHP source for spec data, written directly in PER-CS style (generated files are not
-// reformatted, so the drift check compares exactly what this module prints).
+/**
+ * PHP source for spec data, written directly in PER-CS style (generated files are not
+ * reformatted, so the drift check compares exactly what this module prints).
+ */
 
 export const GENERATED_HEADER =
   "// GENERATED: edit spec/ instead. Run `just codegen` to refresh.";

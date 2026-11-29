@@ -19,9 +19,9 @@ final class DecimalText
     private const int BASE = 10;
     private const string ZERO = '0';
     private const string POINT = '.';
-    // A float round-trips with at most 17 significant digits, so 16 after the first.
+    /** A float round-trips with at most 17 significant digits, so 16 after the first. */
     private const int MAX_FRACTION_PRECISION = 16;
-    // sprintf('%.Ne') writes digits, then 'e' and a signed exponent: '1.5e+0', '8e-3'.
+    /** sprintf('%.Ne') writes digits, then 'e' and a signed exponent: '1.5e+0', '8e-3'. */
     private const string EXPONENT_MARK = 'e';
 
     /**
@@ -43,7 +43,6 @@ final class DecimalText
         }
         $parts = explode(self::EXPONENT_MARK, $scientific);
         $digits = str_replace(self::POINT, '', $parts[0]);
-        // d.ddd × 10^exponent: the digits after the first, less the exponent, follow the point.
         $places = \strlen($digits) - 1 - (int) ($parts[1] ?? 0);
 
         return self::fromScaled($digits, $places);
@@ -144,7 +143,7 @@ final class DecimalText
         return [$parts[0] . $decimals, \strlen($decimals)];
     }
 
-    // Schoolbook multiplication of digit text by a small whole number.
+    /** Schoolbook multiplication of digit text by a small whole number. */
     private static function multiplyDigits(string $digits, int $factor): string
     {
         $result = '';
@@ -158,8 +157,10 @@ final class DecimalText
         return ($carry > 0 ? (string) $carry : '') . $result;
     }
 
-    // Digit text with `$places` of them after the point, normalised: no leading zeros before the
-    // point, no trailing zeros after it, and no point when nothing follows it.
+    /**
+     * Digit text with `$places` of them after the point, normalised: no leading zeros before the
+     * point, no trailing zeros after it, and no point when nothing follows it.
+     */
     private static function fromScaled(string $digits, int $places): string
     {
         if ($places <= 0) {

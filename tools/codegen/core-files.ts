@@ -1,4 +1,4 @@
-// The generated files shared by every module: src/ErrorCode.php and src/Spec.php.
+/** The generated files shared by every module: src/ErrorCode.php and src/Spec.php. */
 import type { ErrorDefinition } from "../lib/spec.ts";
 import {
   INDENT,

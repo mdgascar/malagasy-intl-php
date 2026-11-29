@@ -19,13 +19,13 @@ final class WordsReader
 {
     private const int BASE = 10;
     private const string ZERO = '0';
-    // A phrase alternates a word and a joiner: word, joiner, word, ….
+    /** A phrase alternates a word and a joiner: word, joiner, word, …. */
     private const int TOKENS_PER_STEP = 2;
-    // The longest phrase below 1000: three words and two joiners.
+    /** The longest phrase below 1000: three words and two joiners. */
     private const int MAX_PHRASE_TOKENS = 5;
-    // Readings kept per part: real words have one or two; more only in made-up text.
+    /** Readings kept per part: real words have one or two; more only in made-up text. */
     private const int MAX_READINGS = 8;
-    // The whole part and, at most, the decimals.
+    /** The whole part and, at most, the decimals. */
     private const int MAX_PARTS = 2;
     private const string LARGEST_DIGIT = '9';
 
@@ -259,7 +259,7 @@ final class WordsReader
         return null;
     }
 
-    // The power of ten a group word stands for, in either system.
+    /** The power of ten a group word stands for, in either system. */
     private static function exponentOf(string $word): ?int
     {
         foreach ([...Data::TRADITIONAL_SCALES, ...Data::SCALES] as $scale) {
@@ -271,7 +271,7 @@ final class WordsReader
         return null;
     }
 
-    // Every group but the largest takes a count below 1000; lavitrisa takes any count.
+    /** Every group but the largest takes a count below 1000; lavitrisa takes any count. */
     private static function isPhraseCountGroup(string $word): bool
     {
         foreach (Data::SCALES as $scale) {

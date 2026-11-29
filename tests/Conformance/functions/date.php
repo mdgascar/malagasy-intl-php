@@ -7,8 +7,10 @@ use Mdgascar\MdgUtils\Date\MalagasyDate;
 use Mdgascar\MdgUtils\Date\MalagasyTime;
 use Mdgascar\MdgUtils\Date\NameWidth;
 
-// Arguments arrive untyped from YAML on purpose: wrong types fail with TypeError and unknown
-// style or width names with ValueError, which this port reports as INVALID_TYPE (docs/adr/0002).
+/**
+ * Arguments arrive untyped from YAML on purpose: wrong types fail with TypeError and unknown
+ * style or width names with ValueError, which this port reports as INVALID_TYPE (docs/adr/0002).
+ */
 $toDate = static fn(mixed $date): MalagasyDate => is_array($date)
     // @phpstan-ignore argument.type, argument.type, argument.type
     ? MalagasyDate::fromParts($date['year'], $date['month'], $date['day'])
