@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\DateTime\Generated;
 
 /**
- * Lookup tables from spec/modules/date-time/data.yaml (spec 0.12.0).
+ * Lookup tables from spec/modules/date-time/data.yaml (spec 0.13.0).
  *
  * @internal
  */
@@ -85,23 +85,14 @@ final class DateFormats
 
     public const string TIME_AFTER = 'sy';
 
-    public const string TIME_BEFORE = 'latsaka';
-
-    public const string TIME_MORE = 'mahery';
-
-    /** @var array<int, string> */
-    public const array TIME_FRACTIONS = [
-        '15' => 'fahefany',
-        '20' => 'fahatelony',
-        '30' => 'sasany',
-    ];
+    public const string TIME_MINUTE_WORD = 'minitra';
 
     /** @var list<string> */
     public const array DAY_PARTS = [
         'alina',
-        'maraina',
-        'maraina',
-        'maraina',
+        'alina',
+        'alina',
+        'alina',
         'maraina',
         'maraina',
         'maraina',
@@ -118,9 +109,9 @@ final class DateFormats
         'tolakandro',
         'hariva',
         'hariva',
-        'hariva',
-        'hariva',
-        'hariva',
-        'hariva',
+        'alina',
+        'alina',
+        'alina',
+        'alina',
     ];
 }

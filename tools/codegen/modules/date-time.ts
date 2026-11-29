@@ -24,13 +24,8 @@ interface DateData {
   readonly time: {
     readonly prefix: string;
     readonly after: string;
-    readonly before: string;
-    readonly more: string;
+    readonly minuteWord: string;
   };
-  readonly fractions: readonly {
-    readonly minutes: number;
-    readonly word: string;
-  }[];
   readonly dayParts: readonly {
     readonly from: number;
     readonly to: number;
@@ -58,7 +53,6 @@ interface DateTables {
   readonly maxTimeReadLength: number;
   readonly dateTimePattern: string;
   readonly time: DateData["time"];
-  readonly fractions: Record<number, string>;
   readonly dayParts: readonly string[];
   readonly maxReadLength: number;
 }
@@ -107,9 +101,6 @@ function dateTables(data: DateData): DateTables {
     maxTimeReadLength: data.limits.maxTimeReadLength,
     dateTimePattern: data.dateTime.pattern,
     time: data.time,
-    fractions: Object.fromEntries(
-      data.fractions.map(({ minutes, word }) => [minutes, word]),
-    ),
     dayParts: dayPartByHour(data.dayParts),
   };
 }
@@ -212,13 +203,10 @@ export function emit(data: DateData, source: string): PhpOutput[] {
           },
           { name: "TIME_PREFIX", type: "string", value: tables.time.prefix },
           { name: "TIME_AFTER", type: "string", value: tables.time.after },
-          { name: "TIME_BEFORE", type: "string", value: tables.time.before },
-          { name: "TIME_MORE", type: "string", value: tables.time.more },
           {
-            name: "TIME_FRACTIONS",
-            type: "array",
-            value: tables.fractions,
-            varDoc: "array<int, string>",
+            name: "TIME_MINUTE_WORD",
+            type: "string",
+            value: tables.time.minuteWord,
           },
           {
             name: "DAY_PARTS",

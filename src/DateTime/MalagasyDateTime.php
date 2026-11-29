@@ -14,7 +14,7 @@ use Mdgascar\MalagasyIntl\MalagasyIntlException;
  * Example:
  *
  *     MalagasyDateTime::fromString('2026-11-23T14:30')->spell();
- *     // "23 Novambra 2026 amin'ny roa sy sasany tolakandro"
+ *     // "23 Novambra 2026 amin'ny roa sy telopolo minitra tolakandro"
  */
 final readonly class MalagasyDateTime
 {
@@ -68,7 +68,7 @@ final readonly class MalagasyDateTime
      * The date in `$style`, then the time in words.
      *
      * Example: `MalagasyDateTime::fromString('2026-11-23T14:30')->spell(DateStyle::Full)` returns
-     * `"Alatsinainy 23 Novambra 2026 amin'ny roa sy sasany tolakandro"`.
+     * `"Alatsinainy 23 Novambra 2026 amin'ny roa sy telopolo minitra tolakandro"`.
      */
     public function spell(DateStyle $style = DateStyle::DEFAULT): string
     {

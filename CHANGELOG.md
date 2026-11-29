@@ -6,6 +6,20 @@ version in the first heading below and creates the GitHub release; Packagist pic
 What changed in the behaviour itself is in the
 [spec changelog](https://mdgascar.github.io/malagasy-intl-docs/docs/changelog/).
 
+## 0.14.0
+
+Implements spec 0.13.0. **Breaking:** `MalagasyTime::spell()` and `MalagasyDateTime::spell()`
+count every minute with `minitra`, and the parts of the day change at night.
+`MalagasyTime::parse()` reads only this spelling.
+
+| Time  | Before                                  | Now                                                    |
+| ----- | --------------------------------------- | ------------------------------------------------------ |
+| 14:30 | `amin'ny roa sy sasany tolakandro`      | `amin'ny roa sy telopolo minitra tolakandro`           |
+| 07:15 | `amin'ny fito sy fahefany maraina`      | `amin'ny fito sy dimy ambin'ny folo minitra maraina`   |
+| 17:45 | `amin'ny enina latsaka fahefany hariva` | `amin'ny dimy sy dimy amby efapolo minitra tolakandro` |
+| 02:00 | `amin'ny roa maraina`                   | `amin'ny roa alina`                                    |
+| 20:00 | `amin'ny valo hariva`                   | `amin'ny valo alina`                                   |
+
 ## 0.13.0
 
 Implements spec 0.12.0. **Breaking: renamed** so each name says what it does. No behaviour
