@@ -6,6 +6,13 @@ version in the first heading below and creates the GitHub release; Packagist pic
 What changed in the behaviour itself is in the
 [spec changelog](https://mdgascar.github.io/malagasy-intl-docs/docs/changelog/).
 
+## 0.15.0
+
+Implements spec 0.14.0. New `Grouping::None`: no thousand separator.
+`Ariary::fromFloat(1500.5)->format(Grouping::None)` returns `Ar 1500,5`, and
+`Ariary::parse('1.5', Grouping::None, DecimalSeparator::Dot)` reads `1.5` while `1 500` is
+`INVALID_FORMAT`. The defaults do not change.
+
 ## 0.14.0
 
 Implements spec 0.13.0. **Breaking:** `MalagasyTime::spell()` and `MalagasyDateTime::spell()`

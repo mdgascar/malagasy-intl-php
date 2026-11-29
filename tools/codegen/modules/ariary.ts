@@ -120,6 +120,11 @@ function separatorEnum({ name, doc, separators }: SeparatorEnum): string {
         `            self::${pascalCase(id)} => ${phpLiteral(value)},`,
     )
     .join("\n");
+  const hasEmpty = separators.some(([, value]) => value === "");
+  const returnDoc = hasEmpty
+    ? "The separator character, or '' for no separator."
+    : "The separator character.";
+  const returnType = hasEmpty ? "string" : "non-empty-string";
   return phpFile(
     `${ROOT_NAMESPACE}\\Ariary`,
     `/**
@@ -133,9 +138,9 @@ ${cases}
     public const self DEFAULT = self::${pascalCase(separators[0]?.[0] ?? "")};
 
     /**
-     * The separator character.
+     * ${returnDoc}
      *
-     * @return non-empty-string
+     * @return ${returnType}
      */
     public function separator(): string
     {

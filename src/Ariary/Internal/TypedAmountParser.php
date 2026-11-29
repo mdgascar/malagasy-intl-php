@@ -26,7 +26,7 @@ final class TypedAmountParser
     /** The whole part and, at most, the decimals. */
     private const int MAX_PARTS = 2;
 
-    /** @var array<string, array{whitespace: ?string, grouped: string}> */
+    /** @var array<string, array{whitespace: ?string, grouped: ?string}> */
     private static array $patterns = [];
 
     /**
@@ -48,7 +48,7 @@ final class TypedAmountParser
     }
 
     /**
-     * @param array{whitespace: ?string, grouped: string} $patterns
+     * @param array{whitespace: ?string, grouped: ?string} $patterns
      * @param non-empty-string                            $decimal
      */
     private static function amountDigits(string $amount, array $patterns, string $decimal): ?string
@@ -66,19 +66,20 @@ final class TypedAmountParser
     }
 
     /**
-     * @param array{whitespace: ?string, grouped: string} $patterns
+     * @param array{whitespace: ?string, grouped: ?string} $patterns
      */
     private static function ungroupWholeDigits(string $whole, array $patterns): ?string
     {
         $normalized = $patterns['whitespace'] === null ? $whole : (string) preg_replace($patterns['whitespace'], self::SPACE, $whole);
-        $isAmount = preg_match(self::PLAIN_AMOUNT, $normalized) === 1 || preg_match($patterns['grouped'], $normalized) === 1;
+        $isAmount = preg_match(self::PLAIN_AMOUNT, $normalized) === 1 || ($patterns['grouped'] !== null && preg_match($patterns['grouped'], $normalized) === 1);
 
         return $isAmount ? (string) preg_replace(self::NON_DIGITS, '', $normalized) : null;
     }
 
     /**
      * Every Malagasy separator (spaces and dot) when none is chosen; else the chosen one, a
-     * space standing for every kind of space. The decimal character never counts as grouping.
+     * space standing for every kind of space, or nothing for `Grouping::None`. The decimal
+     * character never counts as grouping.
      *
      * @return list<string>
      */
@@ -86,6 +87,10 @@ final class TypedAmountParser
     {
         if ($grouping === null) {
             return array_values(array_filter(CurrencyFormat::READABLE_SEPARATORS, static fn(string $separator): bool => $separator !== $decimal));
+        }
+
+        if ($grouping === '') {
+            return [];
         }
 
         return self::isSpace($grouping) ? array_values(array_filter(CurrencyFormat::READABLE_SEPARATORS, self::isSpace(...))) : [$grouping];
@@ -133,7 +138,7 @@ final class TypedAmountParser
      *
      * @param list<string> $grouping
      *
-     * @return array{whitespace: ?string, grouped: string}
+     * @return array{whitespace: ?string, grouped: ?string}
      */
     private static function groupedPatterns(array $grouping): array
     {
@@ -145,7 +150,7 @@ final class TypedAmountParser
             $class = ($spaces === [] ? '' : self::SPACE) . implode('', array_map($quote, $others));
             self::$patterns[$key] = [
                 'whitespace' => $spaces === [] ? null : '/[' . implode('', array_map($quote, $spaces)) . ']/u',
-                'grouped' => \sprintf('/^[1-9][0-9]{0,%1$d}([%2$s])[0-9]{%3$d}(?:\1[0-9]{%3$d})*$/', CurrencyFormat::GROUP_SIZE - 1, $class, CurrencyFormat::GROUP_SIZE),
+                'grouped' => $class === '' ? null : \sprintf('/^[1-9][0-9]{0,%1$d}([%2$s])[0-9]{%3$d}(?:\1[0-9]{%3$d})*$/', CurrencyFormat::GROUP_SIZE - 1, $class, CurrencyFormat::GROUP_SIZE),
             ];
         }
 
