@@ -4,7 +4,7 @@
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { MODULES_DIR, ROOT_DIR } from "../lib/spec.ts";
+import { MODULES_DIR, ROOT_DIR } from "../lib/spec-files.ts";
 
 const MODULE_NAME = /^[a-z][a-z0-9]*$/;
 const name = process.argv[2] ?? "";
@@ -16,7 +16,7 @@ if (!MODULE_NAME.test(name)) {
 }
 if (!existsSync(join(MODULES_DIR, name, "data.yaml"))) {
   console.error(
-    `Module "${name}" is not in spec/. Add it to mdg-utils-spec and bump the submodule first.`,
+    `Module "${name}" is not in spec/. Add it to malagasy-intl-spec and bump the submodule first.`,
   );
   process.exit(1);
 }
@@ -40,7 +40,7 @@ write(
 
 declare(strict_types=1);
 
-namespace Mdgascar\\MdgUtils\\${pascal};
+namespace Mdgascar\\MalagasyIntl\\${pascal};
 
 /**
  * TODO: describe ${name}.
@@ -65,7 +65,7 @@ write(
 
 declare(strict_types=1);
 
-use Mdgascar\\MdgUtils\\${pascal}\\${pascal};
+use Mdgascar\\MalagasyIntl\\${pascal}\\${pascal};
 
 return [
     // @phpstan-ignore argument.type

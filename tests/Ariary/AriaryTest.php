@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils\Tests\Ariary;
+namespace Mdgascar\MalagasyIntl\Tests\Ariary;
 
-use Mdgascar\MdgUtils\Ariary\Ariary;
-use Mdgascar\MdgUtils\Ariary\DecimalSeparator;
-use Mdgascar\MdgUtils\Ariary\Grouping;
-use Mdgascar\MdgUtils\Ariary\SymbolPosition;
-use Mdgascar\MdgUtils\ErrorCode;
-use Mdgascar\MdgUtils\Internal\DecimalText;
-use Mdgascar\MdgUtils\MdgUtilsException;
+use Mdgascar\MalagasyIntl\Ariary\Ariary;
+use Mdgascar\MalagasyIntl\Ariary\DecimalSeparator;
+use Mdgascar\MalagasyIntl\Ariary\Grouping;
+use Mdgascar\MalagasyIntl\Ariary\SymbolPosition;
+use Mdgascar\MalagasyIntl\ErrorCode;
+use Mdgascar\MalagasyIntl\Internal\ExactDecimal;
+use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use PHPUnit\Framework\TestCase;
 
 final class AriaryTest extends TestCase
@@ -76,8 +76,8 @@ final class AriaryTest extends TestCase
     {
         try {
             Ariary::parse("1\xff500");
-            self::fail('Expected MdgUtilsException');
-        } catch (MdgUtilsException $exception) {
+            self::fail('Expected MalagasyIntlException');
+        } catch (MalagasyIntlException $exception) {
             self::assertSame(ErrorCode::InvalidFormat, $exception->errorCode);
         }
     }
@@ -88,7 +88,7 @@ final class AriaryTest extends TestCase
         for ($run = 0; $run < self::FUZZ_RUNS; ++$run) {
             $amount = $run % self::DECIMAL_EVERY === 0
                 ? Ariary::fromInt(mt_rand(0, self::LARGEST_SUPPORTED_AMOUNT))
-                : Ariary::fromFloat(mt_rand() / mt_getrandmax() * mt_rand(0, DecimalText::MAX_EXACT_FLOAT_INTEGER));
+                : Ariary::fromFloat(mt_rand() / mt_getrandmax() * mt_rand(0, ExactDecimal::MAX_EXACT_FLOAT_INTEGER));
             $grouping = Grouping::cases()[mt_rand(0, \count(Grouping::cases()) - 1)];
             $decimal = DecimalSeparator::cases()[mt_rand(0, \count(DecimalSeparator::cases()) - 1)];
             $position = SymbolPosition::cases()[mt_rand(0, \count(SymbolPosition::cases()) - 1)];
@@ -128,8 +128,8 @@ final class AriaryTest extends TestCase
             self::assertSame(preg_replace('/[^0-9]/', '', $text), $amount->digits);
             try {
                 $amount->amount();
-                self::fail('Expected MdgUtilsException');
-            } catch (MdgUtilsException $exception) {
+                self::fail('Expected MalagasyIntlException');
+            } catch (MalagasyIntlException $exception) {
                 self::assertSame(ErrorCode::PrecisionLoss, $exception->errorCode);
             }
         }
@@ -139,8 +139,8 @@ final class AriaryTest extends TestCase
     {
         try {
             Ariary::fromInt(PHP_INT_MAX)->toFmg();
-            self::fail('Expected MdgUtilsException');
-        } catch (MdgUtilsException $exception) {
+            self::fail('Expected MalagasyIntlException');
+        } catch (MalagasyIntlException $exception) {
             self::assertSame(ErrorCode::PrecisionLoss, $exception->errorCode);
         }
     }

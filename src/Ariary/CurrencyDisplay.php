@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils\Ariary;
+namespace Mdgascar\MalagasyIntl\Ariary;
 
 /**
  * How the currency is shown: its symbol (`Ar 1 500`) or its ISO 4217 code (`MGA 1 500`; `MGF`

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Mdgascar\MdgUtils\Benchmarks;
+namespace Mdgascar\MalagasyIntl\Benchmarks;
 
-use Mdgascar\MdgUtils\Date\DateStyle;
-use Mdgascar\MdgUtils\Date\MalagasyDate;
+use Mdgascar\MalagasyIntl\DateTime\DateStyle;
+use Mdgascar\MalagasyIntl\DateTime\MalagasyDate;
 
 final class MalagasyDateBench
 {

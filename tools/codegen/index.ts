@@ -12,9 +12,9 @@ import {
   readSpecVersion,
   readYaml,
   stripProvenance,
-} from "../lib/spec.ts";
+} from "../lib/spec-files.ts";
 import { errorCodeFile, specFile } from "./core-files.ts";
-import { pascalCase } from "./emit.ts";
+import { pascalCase } from "./emit-literals.ts";
 import { moduleFiles } from "./modules/index.ts";
 
 const specVersion = readSpecVersion();
@@ -29,7 +29,7 @@ function writePhp(relativePath: string, source: string): void {
 }
 
 writePhp("ErrorCode.php", errorCodeFile(errors));
-writePhp("Spec.php", specFile(specVersion));
+writePhp("SpecVersion.php", specFile(specVersion));
 const phpModules = listModules().filter((module) =>
   existsSync(join(phpSourceDir, pascalCase(module))),
 );

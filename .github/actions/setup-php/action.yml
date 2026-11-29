@@ -1,4 +1,4 @@
-name: Set up mdg-utils PHP
+name: Set up malagasy-intl PHP
 description: Install PHP with Xdebug and resolve dev dependencies for that PHP version.
 inputs:
   php-version:

@@ -11,7 +11,7 @@
          beStrictAboutOutputDuringTests="true"
          beStrictAboutCoverageMetadata="false">
     <testsuites>
-        <testsuite name="mdg-utils">
+        <testsuite name="malagasy-intl">
             <directory>tests</directory>
         </testsuite>
     </testsuites>
