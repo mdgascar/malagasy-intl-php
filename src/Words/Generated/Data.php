@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Mdgascar\MdgUtils\Words\Generated;
 
 /**
- * Lookup tables from spec/modules/words/data.yaml (spec 0.10.0).
+ * Lookup tables from spec/modules/words/data.yaml (spec 0.11.0).
  *
  * @internal
  */
@@ -185,6 +185,8 @@ final class Data
     public const int MAX_TEXT_LENGTH = 100;
 
     public const int MAX_WORDS_LENGTH = 4096;
+
+    public const int MAX_READ_DIGITS = 15;
 
     public const string ORDINAL_FIRST = 'voalohany';
 

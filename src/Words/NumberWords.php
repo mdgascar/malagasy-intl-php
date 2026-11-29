@@ -147,7 +147,7 @@ final class NumberWords
      * `NumberWords::parse('folo lavitrisa lavitrisa')->digits` is `'10000000000000000000'`.
      *
      * @throws MdgUtilsException with `ErrorCode::InvalidFormat` for words `spell()` does not
-     *                          write, `ErrorCode::Ambiguous` for the rare words two numbers share
+     *                          write, `ErrorCode::OutOfRange` above 15 digits
      */
     public static function parse(string $text): ExactNumber
     {
@@ -190,11 +190,28 @@ final class NumberWords
         $words = self::normalise($text);
         $readings = self::spelledReadings($words);
 
-        return match (\count($readings)) {
-            0 => new MdgUtilsException(ErrorCode::InvalidFormat, 'Expected Malagasy number words, as spell() writes them.'),
-            1 => ExactNumber::fromDigits($readings[0]),
-            default => new MdgUtilsException(ErrorCode::Ambiguous, 'These words read as ' . implode(' and as ', $readings) . '.'),
-        };
+        if ($readings === []) {
+            return new MdgUtilsException(ErrorCode::InvalidFormat, 'Expected Malagasy number words, as spell() writes them.');
+        }
+        foreach ($readings as $reading) {
+            if (!self::isReadable($reading)) {
+                return new MdgUtilsException(ErrorCode::OutOfRange, \sprintf('parse() reads up to %d digits before and after faingo.', Data::MAX_READ_DIGITS));
+            }
+        }
+
+        return ExactNumber::fromDigits($readings[0]);
+    }
+
+    /** Rule 15: a whole part or decimals longer than this may be written the same for two numbers. */
+    private static function isReadable(string $digits): bool
+    {
+        foreach (explode(self::DECIMAL_POINT, $digits) as $part) {
+            if (\strlen($part) > Data::MAX_READ_DIGITS) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** Case, apostrophes, spacing and older spellings do not change the number. */
