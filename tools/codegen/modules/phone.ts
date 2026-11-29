@@ -24,7 +24,10 @@ interface PhoneData {
   }[];
   readonly fixedZones: {
     readonly prefix: string;
-    readonly zones: readonly { readonly digit: string; readonly name: string }[];
+    readonly zones: readonly {
+      readonly digit: string;
+      readonly name: string;
+    }[];
   };
   readonly areas: {
     readonly entries: readonly {
@@ -64,7 +67,9 @@ function phoneTables(data: PhoneData): PhoneTables {
     grouping: [...data.plan.grouping],
     operators: data.operators.map(({ id, name }) => ({ id, name })),
     operatorByPrefix,
-    fixedPrefixes: data.operators.flatMap(({ fixedPrefixes = [] }) => fixedPrefixes),
+    fixedPrefixes: data.operators.flatMap(
+      ({ fixedPrefixes = [] }) => fixedPrefixes,
+    ),
     operatorPrefixLength: operatorByPrefix[0]?.[0].length ?? 0,
     fixedZonePrefix: data.fixedZones.prefix,
     fixedZoneDigits: data.fixedZones.zones.map((zone) => zone.digit),
@@ -170,7 +175,8 @@ export function emit(data: PhoneData, source: string): PhpOutput[] {
             name: "AREAS",
             type: "array",
             value: tables.areas,
-            varDoc: "list<array{prefix: string, name: string, province: string}>",
+            varDoc:
+              "list<array{prefix: string, name: string, province: string}>",
           },
         ],
         source,

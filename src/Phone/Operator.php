@@ -1,6 +1,6 @@
 <?php
 
-// GENERATED — edit spec/ instead. Run `just codegen` to refresh.
+// GENERATED: edit spec/ instead. Run `just codegen` to refresh.
 
 declare(strict_types=1);
 

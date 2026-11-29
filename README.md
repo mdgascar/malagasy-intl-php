@@ -79,6 +79,7 @@ Nothing is ever rounded: `amount()` throws `ErrorCode::PrecisionLoss` when an in
 cannot hold every digit; `digits` always has them.
 
 ```php
+
 ```
 
 ```php
