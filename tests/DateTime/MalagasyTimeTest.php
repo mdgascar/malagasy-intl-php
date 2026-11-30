@@ -48,7 +48,7 @@ final class MalagasyTimeTest extends TestCase
 
     public function testFormatsAnAmountWithTheIsoCode(): void
     {
-        self::assertSame("MGA\u{00A0}1\u{00A0}500", Ariary::fromInt(self::SAMPLE_AMOUNT)->format(currency: CurrencyDisplay::Code));
-        self::assertSame("MGF\u{00A0}1\u{00A0}500", Ariary::formatFmgCode(self::SAMPLE_AMOUNT));
+        self::assertSame("1\u{00A0}500\u{00A0}MGA", Ariary::fromInt(self::SAMPLE_AMOUNT)->format(currency: CurrencyDisplay::Code));
+        self::assertSame("1\u{00A0}500\u{00A0}MGF", Ariary::formatFmgCode(self::SAMPLE_AMOUNT));
     }
 }

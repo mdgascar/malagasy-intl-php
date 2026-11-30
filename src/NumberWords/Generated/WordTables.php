@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\NumberWords\Generated;
 
 /**
- * Lookup tables from spec/modules/number-words/data.yaml (spec 0.14.0).
+ * Lookup tables from spec/modules/number-words/data.yaml (spec 0.15.0).
  *
  * @internal
  */

@@ -246,4 +246,114 @@ final readonly class MalagasyDate
 
         return $value;
     }
+
+    /**
+     * Like `fromString()`, but returns the error instead of throwing it.
+     *
+     * Example: `MalagasyDate::safeFromString('2026-11-23')->success` is `true`; with '2026-02-30' it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromString(string $text): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromString($text));
+    }
+
+    /**
+     * Like `fromString()`, but returns `null` instead of throwing.
+     *
+     * Example: `MalagasyDate::tryFromString('2026-11-23')` returns a `MalagasyDate`; with '2026-02-30' it returns `null`.
+     */
+    public static function tryFromString(string $text): ?self
+    {
+        return self::safeFromString($text)->data;
+    }
+
+    /**
+     * Like `fromParts()`, but returns the error instead of throwing it.
+     *
+     * Example: `MalagasyDate::safeFromParts(2026, 11, 23)->success` is `true`; with 2026, 2, 30 it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromParts(int $year, int $month, int $day): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromParts($year, $month, $day));
+    }
+
+    /**
+     * Like `fromParts()`, but returns `null` instead of throwing.
+     *
+     * Example: `MalagasyDate::tryFromParts(2026, 11, 23)` returns a `MalagasyDate`; with 2026, 2, 30 it returns `null`.
+     */
+    public static function tryFromParts(int $year, int $month, int $day): ?self
+    {
+        return self::safeFromParts($year, $month, $day)->data;
+    }
+
+    /**
+     * Like `fromDateTime()`, but returns the error instead of throwing it.
+     *
+     * Example: `MalagasyDate::safeFromDateTime(new DateTimeImmutable('2026-11-23'))->success` is `true`; with a date in year 10000 it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromDateTime(\DateTimeInterface $date): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromDateTime($date));
+    }
+
+    /**
+     * Like `fromDateTime()`, but returns `null` instead of throwing.
+     *
+     * Example: `MalagasyDate::tryFromDateTime(new DateTimeImmutable('2026-11-23'))` returns a `MalagasyDate`; with a date in year 10000 it returns `null`.
+     */
+    public static function tryFromDateTime(\DateTimeInterface $date): ?self
+    {
+        return self::safeFromDateTime($date)->data;
+    }
+
+    /**
+     * Like `monthName()`, but returns the error instead of throwing it.
+     *
+     * Example: `MalagasyDate::safeMonthName(11)->success` is `true`; with 13 it is `false`.
+     *
+     * @return SafeParseResult<string>
+     */
+    public static function safeMonthName(int $month, NameWidth $width = NameWidth::Wide): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): string => self::monthName($month, $width));
+    }
+
+    /**
+     * Like `monthName()`, but returns `null` instead of throwing.
+     *
+     * Example: `MalagasyDate::tryMonthName(11)` returns `'Novambra'`; with 13 it returns `null`.
+     */
+    public static function tryMonthName(int $month, NameWidth $width = NameWidth::Wide): ?string
+    {
+        return self::safeMonthName($month, $width)->data;
+    }
+
+    /**
+     * Like `weekdayName()`, but returns the error instead of throwing it.
+     *
+     * Example: `MalagasyDate::safeWeekdayName(1)->success` is `true`; with 8 it is `false`.
+     *
+     * @return SafeParseResult<string>
+     */
+    public static function safeWeekdayName(int $isoWeekday, NameWidth $width = NameWidth::Wide): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): string => self::weekdayName($isoWeekday, $width));
+    }
+
+    /**
+     * Like `weekdayName()`, but returns `null` instead of throwing.
+     *
+     * Example: `MalagasyDate::tryWeekdayName(1)` returns `'Alatsinainy'`; with 8 it returns `null`.
+     */
+    public static function tryWeekdayName(int $isoWeekday, NameWidth $width = NameWidth::Wide): ?string
+    {
+        return self::safeWeekdayName($isoWeekday, $width)->data;
+    }
 }

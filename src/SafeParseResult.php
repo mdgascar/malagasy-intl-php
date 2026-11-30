@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl;
 
 /**
- * Outcome of a `safeParse()` call: either the parsed value in `data`, or the rejection in
- * `error` with its `errorCode`. Never throws. Same shape as `SafeParseResult` in malagasy-intl-js.
+ * Outcome of a `safe…()` call (`safeParse()`, `safeSpell()`, `safeFromInt()`…): either the value
+ * in `data`, or the rejection in `error` with its `errorCode`. Never throws. Same shape as `SafeParseResult` in malagasy-intl-js.
  *
  * Example:
  *
@@ -14,7 +14,7 @@ namespace Mdgascar\MalagasyIntl;
  *     $result->success;           // false
  *     $result->error?->errorCode; // ErrorCode::UnknownOperator
  *
- * @template-covariant T of object
+ * @template-covariant T
  */
 final readonly class SafeParseResult
 {
@@ -23,20 +23,20 @@ final readonly class SafeParseResult
      */
     private function __construct(
         public bool $success,
-        public ?object $data,
+        public mixed $data,
         public ?MalagasyIntlException $error,
     ) {}
 
     /**
      * @internal built by the `safeParse()` methods
      *
-     * @template V of object
+     * @template V
      *
      * @param V $data
      *
      * @return self<V>
      */
-    public static function success(object $data): self
+    public static function success(mixed $data): self
     {
         return new self(true, $data, null);
     }
@@ -52,5 +52,24 @@ final readonly class SafeParseResult
         $failure = new self(false, null, $error);
 
         return $failure;
+    }
+
+    /**
+     * @internal runs a call for the `safe…()` methods: its value, or the library error it threw.
+     * Other errors are bugs and are thrown again.
+     *
+     * @template V
+     *
+     * @param \Closure(): V $run
+     *
+     * @return self<V>
+     */
+    public static function attempt(\Closure $run): self
+    {
+        try {
+            return self::success($run());
+        } catch (MalagasyIntlException $error) {
+            return self::failure($error);
+        }
     }
 }
