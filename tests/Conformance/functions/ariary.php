@@ -30,7 +30,7 @@ $decimal = static fn(array $options): DecimalSeparator => isset($options['decima
 $layout = static fn(array $options): array => [
     $grouping($options) ?? Grouping::DEFAULT,
     // @phpstan-ignore argument.type
-    SymbolPosition::from($options['symbolPosition'] ?? SymbolPosition::Before->value),
+    SymbolPosition::from($options['symbolPosition'] ?? SymbolPosition::DEFAULT->value),
     $decimal($options),
 ];
 /** Spec option `{currencyDisplay}` → `CurrencyDisplay`. */

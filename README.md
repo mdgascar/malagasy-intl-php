@@ -5,7 +5,7 @@
 
 Malagasy number words, Madagascar phone numbers, Ariary amounts and dates for PHP. Zero dependencies, PHP 8.3+.
 
-Implements spec 0.14.0.
+Implements spec 0.15.0.
 
 **Docs and live playground (run PHP in your browser):** [mdgascar.github.io/malagasy-intl-docs](https://mdgascar.github.io/malagasy-intl-docs/docs/installation/using-composer/)
 
@@ -60,11 +60,14 @@ use Mdgascar\MalagasyIntl\Ariary\Ariary;
 use Mdgascar\MalagasyIntl\Ariary\CurrencyDisplay;
 use Mdgascar\MalagasyIntl\Ariary\DecimalSeparator;
 use Mdgascar\MalagasyIntl\Ariary\Grouping;
+use Mdgascar\MalagasyIntl\Ariary\SymbolPosition;
 
-Ariary::fromInt(1500)->format();              // 'Ar 1 500' (no-break spaces, never a comma)
-Ariary::fromFloat(1500.5)->format();          // 'Ar 1 500,5' (decimal comma)
-Ariary::fromInt(1500)->format(Grouping::Dot); // 'Ar 1.500'
-Ariary::fromInt(1500)->format(currency: CurrencyDisplay::Code); // 'MGA 1 500'
+Ariary::fromInt(1500)->format();              // '1 500 Ar' (no-break spaces, never a comma)
+Ariary::fromFloat(1500.5)->format();          // '1 500,5 Ar' (decimal comma)
+Ariary::fromInt(1500)->format(Grouping::Dot); // '1.500 Ar'
+Ariary::fromInt(1500)->format(currency: CurrencyDisplay::Code); // '1 500 MGA'
+Ariary::fromInt(1500)->format(position: SymbolPosition::Before); // 'Ar 1 500'
+Ariary::fromInt(-1500)->format();             // '-1 500 Ar' (minus sign before the digits)
 Ariary::parse('1.500 Ar')->amount();          // 1500
 Ariary::parse('1 500,50 Ar')->amount();       // 1500.5
 Ariary::parse('1 500,50 Ar')->digits;         // '1500.5' (exact text)
@@ -75,6 +78,11 @@ Ariary::fromInt(1500)->spell();               // 'dimanjato sy arivo ariary'
 Ariary::fromFmg(7501)->amount();              // 1500.2
 Ariary::fromFloat(0.07)->toFmg();             // 0.35 (exact)
 ```
+
+Every method that can fail when writing also has a safe form, named like the parsers:
+`try…()` returns the value or `null`, `safe…()` a `SafeParseResult`. Use them for values you do
+not control, such as database rows: `NumberWords::trySpell($row['total'])`,
+`Ariary::tryFromText($row['amount'])?->format()`, `MalagasyDate::tryFromString($row['date'])`.
 
 Nothing is ever rounded: `amount()` throws `ErrorCode::PrecisionLoss` when an int or float
 cannot hold every digit; `digits` always has them.

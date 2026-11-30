@@ -6,6 +6,28 @@ version in the first heading below and creates the GitHub release; Packagist pic
 What changed in the behaviour itself is in the
 [spec changelog](https://mdgascar.github.io/malagasy-intl-docs/docs/changelog/).
 
+## 0.16.0
+
+Implements spec 0.15.0. **Breaking:** amounts are written with the symbol after them by default.
+
+| Call                                                     | Before           | Now          |
+| -------------------------------------------------------- | ---------------- | ------------ |
+| `Ariary::fromInt(1500)->format()`                        | `Ar 1 500`       | `1 500 Ar`   |
+| `Ariary::fromInt(1500)->format(position: SymbolPosition::Before)` | `Ar 1 500` | `Ar 1 500` |
+| `Ariary::fromInt(-1500)->format()`                       | `OUT_OF_RANGE`   | `-1 500 Ar`  |
+| `Ariary::parse('-1 500 Ar')->amount()`                   | `INVALID_FORMAT` | `-1500`      |
+
+Negative amounts take the minus sign right before the digits; `spell()`, `toFmg()` and
+`fromFmg()` stay from 0 (`OUT_OF_RANGE`). New `SymbolPosition::DEFAULT` (`After`).
+
+New safe forms of every method that can fail when writing, named like the parsers: `safe…()`
+returns a `SafeParseResult`, `try…()` returns the value or `null`. `NumberWords::safeSpell()`,
+`trySpell()`, `safeSpellOrdinal()`, `trySpellOrdinal()`; `Ariary::tryFromInt()`,
+`tryFromText()`, `tryFromFloat()`, `tryFromFmg()`, `tryFormatFmg()`, `tryFormatFmgCode()`,
+`trySpellText()`; `MalagasyDate::tryFromString()`, `tryFromParts()`, `tryFromDateTime()`,
+`tryMonthName()`, `tryWeekdayName()`; `MalagasyTime` and `MalagasyDateTime` `tryFrom…()`; each
+with its `safe…()` twin. `SafeParseResult` now holds any value, not only objects.
+
 ## 0.15.0
 
 Implements spec 0.14.0. New `Grouping::None`: no thousand separator.

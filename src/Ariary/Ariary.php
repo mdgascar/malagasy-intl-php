@@ -32,6 +32,8 @@ use Mdgascar\MalagasyIntl\SafeParseResult;
 final readonly class Ariary
 {
     private const string POINT = '.';
+    private const string MINUS = '-';
+    private const string ZERO = '/^0(?:\.0+)?$/D';
     /** Spec words rule 13: ASCII digits, then optionally a point and more digits. */
     private const string DECIMAL_TEXT = '/^[0-9]+(?:\.[0-9]+)?$/D';
 
@@ -155,7 +157,10 @@ final readonly class Ariary
      */
     public static function fromFmg(int|float|string $francs): self
     {
-        return new self(ExactDecimal::divide(self::digitsOfInput($francs), CurrencyFormat::FRANC_DIVISION_FACTOR));
+        $digits = self::digitsOfInput($francs);
+        self::assertNotNegative($digits);
+
+        return new self(ExactDecimal::divide($digits, CurrencyFormat::FRANC_DIVISION_FACTOR));
     }
 
     /**
@@ -166,7 +171,7 @@ final readonly class Ariary
      * @throws MalagasyIntlException with `ErrorCode::OutOfRange`, or `ErrorCode::InvalidType` for NAN,
      *                          INF, or the same character for grouping and decimal
      */
-    public static function formatFmg(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::Before, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): string
+    public static function formatFmg(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::DEFAULT, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): string
     {
         return self::assembleAmountText(self::digitsOfInput($francs), CurrencyFormat::FRANC_SYMBOL, $position, self::separatorCharacters($grouping, $decimal));
     }
@@ -178,7 +183,7 @@ final readonly class Ariary
      *
      * @throws MalagasyIntlException as `formatFmg()`
      */
-    public static function formatFmgCode(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::Before, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): string
+    public static function formatFmgCode(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::DEFAULT, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): string
     {
         return self::assembleAmountText(self::digitsOfInput($francs), CurrencyFormat::FRANC_CODE, $position, self::separatorCharacters($grouping, $decimal));
     }
@@ -192,7 +197,7 @@ final readonly class Ariary
      *
      * @throws MalagasyIntlException with `ErrorCode::InvalidType` when `$grouping` and `$decimal` are the same character
      */
-    public function format(Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::Before, DecimalSeparator $decimal = DecimalSeparator::DEFAULT, CurrencyDisplay $currency = CurrencyDisplay::Symbol): string
+    public function format(Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::DEFAULT, DecimalSeparator $decimal = DecimalSeparator::DEFAULT, CurrencyDisplay $currency = CurrencyDisplay::Symbol): string
     {
         $symbol = $currency === CurrencyDisplay::Code ? CurrencyFormat::CURRENCY_CODE : CurrencyFormat::CURRENCY_SYMBOL;
 
@@ -207,6 +212,7 @@ final readonly class Ariary
      */
     public function spell(NumberSystem $system = NumberSystem::Standard): string
     {
+        self::assertNotNegative($this->digits);
         $parts = explode(self::POINT, $this->digits);
 
         return CardinalSpeller::spellWholeAndDecimals($parts[0], $parts[1] ?? null, $system) . ' ' . CurrencyFormat::CURRENCY_WORD;
@@ -247,6 +253,8 @@ final readonly class Ariary
      */
     public function toFmgDigits(): string
     {
+        self::assertNotNegative($this->digits);
+
         return ExactDecimal::multiply($this->digits, CurrencyFormat::FRANCS_PER_ARIARY);
     }
 
@@ -262,7 +270,13 @@ final readonly class Ariary
 
     private static function toExactNumber(string $digits): int|float
     {
-        return ExactDecimal::toNumber($digits) ?? throw new MalagasyIntlException(
+        $isNegative = str_starts_with($digits, self::MINUS);
+        $value = ExactDecimal::toNumber($isNegative ? substr($digits, \strlen(self::MINUS)) : $digits);
+        if ($value !== null) {
+            return $isNegative ? -$value : $value;
+        }
+
+        throw new MalagasyIntlException(
             ErrorCode::PrecisionLoss,
             \sprintf('%s does not fit an int or float exactly; read the exact digits instead.', $digits),
         );
@@ -275,14 +289,16 @@ final readonly class Ariary
 
     private static function digitsOfText(string $text): string
     {
-        if (\strlen($text) > CurrencyFormat::MAX_TEXT_LENGTH || preg_match(self::DECIMAL_TEXT, $text) !== 1) {
+        $isNegative = str_starts_with($text, self::MINUS);
+        $magnitude = $isNegative ? substr($text, \strlen(self::MINUS)) : $text;
+        if (\strlen($text) > CurrencyFormat::MAX_TEXT_LENGTH || preg_match(self::DECIMAL_TEXT, $magnitude) !== 1) {
             throw new MalagasyIntlException(
                 ErrorCode::InvalidFormat,
                 \sprintf('Amount text is digits with an optional .decimals, at most %d characters.', CurrencyFormat::MAX_TEXT_LENGTH),
             );
         }
 
-        return ExactDecimal::canonicalise($text);
+        return self::withSign($isNegative, ExactDecimal::canonicalise($magnitude));
     }
 
     /** A number's exact digits: an int as it is, a float finite and within its exact range. */
@@ -291,14 +307,32 @@ final readonly class Ariary
         if (\is_float($value) && !is_finite($value)) {
             throw new MalagasyIntlException(ErrorCode::InvalidType, 'Amounts are finite numbers.');
         }
-        if ($value < CurrencyFormat::MIN_AMOUNT || (\is_float($value) && $value > ExactDecimal::MAX_EXACT_FLOAT_INTEGER)) {
+        if (abs($value) > (\is_float($value) ? ExactDecimal::MAX_EXACT_FLOAT_INTEGER : PHP_INT_MAX) || $value === PHP_INT_MIN) {
             throw new MalagasyIntlException(
                 ErrorCode::OutOfRange,
-                \sprintf('Amounts go from %d to %d, or to %d with decimals.', CurrencyFormat::MIN_AMOUNT, PHP_INT_MAX, ExactDecimal::MAX_EXACT_FLOAT_INTEGER),
+                \sprintf('Amounts go up to %d, or to %d with decimals, on either side of 0.', PHP_INT_MAX, ExactDecimal::MAX_EXACT_FLOAT_INTEGER),
             );
         }
 
-        return ExactDecimal::fromNumber($value);
+        return self::withSign($value < 0, ExactDecimal::fromNumber(abs($value)));
+    }
+
+    /** Digits with a minus sign in front when the amount is below zero; zero never gets one. */
+    private static function withSign(bool $isNegative, string $digits): string
+    {
+        return $isNegative && preg_match(self::ZERO, $digits) !== 1 ? self::MINUS . $digits : $digits;
+    }
+
+    /**
+     * Amounts in words and FMG conversions stay from 0 (rules 5 and 6).
+     *
+     * @throws MalagasyIntlException with `ErrorCode::OutOfRange` for a negative amount
+     */
+    private static function assertNotNegative(string $digits): void
+    {
+        if (str_starts_with($digits, self::MINUS)) {
+            throw new MalagasyIntlException(ErrorCode::OutOfRange, \sprintf('Amounts in words and FMG conversions go from %d up.', CurrencyFormat::MIN_AMOUNT));
+        }
     }
 
     private static function sameSeparatorsError(): MalagasyIntlException
@@ -323,16 +357,172 @@ final readonly class Ariary
      */
     private static function assembleAmountText(string $digits, string $symbol, SymbolPosition $position, array $separators): string
     {
-        $parts = explode(self::POINT, $digits);
+        $isNegative = str_starts_with($digits, self::MINUS);
+        $parts = explode(self::POINT, $isNegative ? substr($digits, \strlen(self::MINUS)) : $digits);
         $groups = array_map(strrev(...), array_reverse(str_split(strrev($parts[0]), CurrencyFormat::GROUP_SIZE)));
         $text = implode($separators['grouping'], $groups);
         if (isset($parts[1])) {
             $text .= $separators['decimal'] . $parts[1];
         }
+        $text = $isNegative ? self::MINUS . $text : $text;
 
         return match ($position) {
             SymbolPosition::Before => $symbol . CurrencyFormat::SYMBOL_SEPARATOR . $text,
             SymbolPosition::After => $text . CurrencyFormat::SYMBOL_SEPARATOR . $symbol,
         };
+    }
+
+    /**
+     * Like `fromInt()`, but returns the error instead of throwing it.
+     *
+     * Example: `Ariary::safeFromInt(1500)->success` is `true`; with `PHP_INT_MIN` it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromInt(int $amount): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromInt($amount));
+    }
+
+    /**
+     * Like `fromInt()`, but returns `null` instead of throwing.
+     *
+     * Example: `Ariary::tryFromInt(1500)` returns an `Ariary`; with `PHP_INT_MIN` it returns `null`.
+     */
+    public static function tryFromInt(int $amount): ?self
+    {
+        return self::safeFromInt($amount)->data;
+    }
+
+    /**
+     * Like `fromText()`, but returns the error instead of throwing it.
+     *
+     * Example: `Ariary::safeFromText('1500')->success` is `true`; with 'abc' it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromText(string $amount): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromText($amount));
+    }
+
+    /**
+     * Like `fromText()`, but returns `null` instead of throwing.
+     *
+     * Example: `Ariary::tryFromText('1500')` returns an `Ariary`; with 'abc' it returns `null`.
+     */
+    public static function tryFromText(string $amount): ?self
+    {
+        return self::safeFromText($amount)->data;
+    }
+
+    /**
+     * Like `fromFloat()`, but returns the error instead of throwing it.
+     *
+     * Example: `Ariary::safeFromFloat(1500.5)->success` is `true`; with INF it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromFloat(float $amount): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromFloat($amount));
+    }
+
+    /**
+     * Like `fromFloat()`, but returns `null` instead of throwing.
+     *
+     * Example: `Ariary::tryFromFloat(1500.5)` returns an `Ariary`; with INF it returns `null`.
+     */
+    public static function tryFromFloat(float $amount): ?self
+    {
+        return self::safeFromFloat($amount)->data;
+    }
+
+    /**
+     * Like `fromFmg()`, but returns the error instead of throwing it.
+     *
+     * Example: `Ariary::safeFromFmg(7500)->success` is `true`; with -5 it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromFmg(int|float|string $francs): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromFmg($francs));
+    }
+
+    /**
+     * Like `fromFmg()`, but returns `null` instead of throwing.
+     *
+     * Example: `Ariary::tryFromFmg(7500)` returns an `Ariary`; with -5 it returns `null`.
+     */
+    public static function tryFromFmg(int|float|string $francs): ?self
+    {
+        return self::safeFromFmg($francs)->data;
+    }
+
+    /**
+     * Like `formatFmg()`, but returns the error instead of throwing it.
+     *
+     * Example: `Ariary::safeFormatFmg(7500)->success` is `true`; with 'abc' it is `false`.
+     *
+     * @return SafeParseResult<string>
+     */
+    public static function safeFormatFmg(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::DEFAULT, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): string => self::formatFmg($francs, $grouping, $position, $decimal));
+    }
+
+    /**
+     * Like `formatFmg()`, but returns `null` instead of throwing.
+     *
+     * Example: `Ariary::tryFormatFmg(7500)` returns `'7 500 Fmg'`; with 'abc' it returns `null`.
+     */
+    public static function tryFormatFmg(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::DEFAULT, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): ?string
+    {
+        return self::safeFormatFmg($francs, $grouping, $position, $decimal)->data;
+    }
+
+    /**
+     * Like `formatFmgCode()`, but returns the error instead of throwing it.
+     *
+     * Example: `Ariary::safeFormatFmgCode(7500)->success` is `true`; with 'abc' it is `false`.
+     *
+     * @return SafeParseResult<string>
+     */
+    public static function safeFormatFmgCode(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::DEFAULT, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): string => self::formatFmgCode($francs, $grouping, $position, $decimal));
+    }
+
+    /**
+     * Like `formatFmgCode()`, but returns `null` instead of throwing.
+     *
+     * Example: `Ariary::tryFormatFmgCode(7500)` returns `'7 500 MGF'`; with 'abc' it returns `null`.
+     */
+    public static function tryFormatFmgCode(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::DEFAULT, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): ?string
+    {
+        return self::safeFormatFmgCode($francs, $grouping, $position, $decimal)->data;
+    }
+
+    /**
+     * Like `spellText()`, but returns the error instead of throwing it.
+     *
+     * Example: `Ariary::safeSpellText('1500')->success` is `true`; with 'abc' it is `false`.
+     *
+     * @return SafeParseResult<string>
+     */
+    public static function safeSpellText(string $amount, NumberSystem $system = NumberSystem::Standard): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): string => self::spellText($amount, $system));
+    }
+
+    /**
+     * Like `spellText()`, but returns `null` instead of throwing.
+     *
+     * Example: `Ariary::trySpellText('1500')` returns `'dimanjato sy arivo ariary'`; with 'abc' it returns `null`.
+     */
+    public static function trySpellText(string $amount, NumberSystem $system = NumberSystem::Standard): ?string
+    {
+        return self::safeSpellText($amount, $system)->data;
     }
 }

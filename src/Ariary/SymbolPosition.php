@@ -11,9 +11,12 @@ namespace Mdgascar\MalagasyIntl\Ariary;
  */
 enum SymbolPosition: string
 {
-    /** `Ar 1 500` (default, as in CLDR) */
+    /** `1 500 Ar` (default, decision of 2026-11-29) */
+    case After = 'after';
+
+    /** `Ar 1 500` (as in CLDR) */
     case Before = 'before';
 
-    /** `1 500 Ar` */
-    case After = 'after';
+    /** The position used when none is given: after the amount. */
+    public const self DEFAULT = self::After;
 }

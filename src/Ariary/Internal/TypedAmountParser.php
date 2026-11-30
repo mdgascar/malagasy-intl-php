@@ -15,6 +15,8 @@ use Mdgascar\MalagasyIntl\MalagasyIntlException;
  */
 final class TypedAmountParser
 {
+    private const string MINUS = '-';
+    private const string NEGATIVE = '/^-[0-9]/';
     private const string SPACE = ' ';
     private const string EDGE_SPACES = '/^[\s\p{Zs}]+|[\s\p{Zs}]+$/u';
     private const string PLAIN_AMOUNT = '/^(?:0|[1-9][0-9]*)$/';
@@ -42,7 +44,10 @@ final class TypedAmountParser
             return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Amounts are at most %d characters of valid text.', CurrencyFormat::MAX_READ_LENGTH));
         }
         $amount = self::stripCurrency(self::trimSpaces($text));
-        $digits = $amount === null ? null : self::amountDigits($amount, self::groupedPatterns(self::groupingCharacters($grouping, $decimal)), $decimal);
+        $isNegative = $amount !== null && preg_match(self::NEGATIVE, $amount) === 1;
+        $magnitude = $isNegative ? substr($amount, \strlen(self::MINUS)) : $amount;
+        $digits = $magnitude === null ? null : self::amountDigits($magnitude, self::groupedPatterns(self::groupingCharacters($grouping, $decimal)), $decimal);
+        $digits = $digits !== null && $isNegative ? self::MINUS . $digits : $digits;
 
         return $digits ?? new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected an amount such as Ar 1 500 or Ar 1 500,50.');
     }

@@ -25,6 +25,9 @@ final class AriaryTest extends TestCase
     private const int LARGEST_SUPPORTED_AMOUNT = PHP_INT_MAX;
     /** A dot is not a decimal point by default. */
     private const string DOT_DECIMAL_TEXT = '1.5';
+    private const int NEGATIVE_AMOUNT = -1500;
+    private const string NEGATIVE_FORMATTED = "-1\u{00A0}500\u{00A0}Ar";
+    private const float BEYOND_EXACT_FLOAT = -1e16;
     /** Every other run uses a decimal amount. */
     private const int DECIMAL_EVERY = 2;
     /** PHP_INT_MAX + 1 on 64-bit, written as text because no int can hold it. */
@@ -143,5 +146,33 @@ final class AriaryTest extends TestCase
         } catch (MalagasyIntlException $exception) {
             self::assertSame(ErrorCode::PrecisionLoss, $exception->errorCode);
         }
+    }
+
+    public function testANegativeAmountIsWrittenAndReadBack(): void
+    {
+        $amount = Ariary::fromInt(self::NEGATIVE_AMOUNT);
+
+        self::assertSame(self::NEGATIVE_FORMATTED, $amount->format());
+        self::assertSame(self::NEGATIVE_AMOUNT, Ariary::parse(self::NEGATIVE_FORMATTED)->amount());
+    }
+
+    public function testANegativeAmountHasNoWordsAndNoFrancs(): void
+    {
+        $amount = Ariary::fromInt(self::NEGATIVE_AMOUNT);
+
+        $this->expectExceptionObject(new MalagasyIntlException(ErrorCode::OutOfRange, 'Amounts in words and FMG conversions go from 0 up.'));
+        $amount->toFmg();
+    }
+
+    public function testAnAmountBeyondTheExactRangeIsOutOfRange(): void
+    {
+        $this->expectException(MalagasyIntlException::class);
+        Ariary::fromFloat(self::BEYOND_EXACT_FLOAT);
+    }
+
+    public function testTheSmallestIntHasNoExactOpposite(): void
+    {
+        $this->expectException(MalagasyIntlException::class);
+        Ariary::fromInt(PHP_INT_MIN);
     }
 }
