@@ -249,4 +249,48 @@ final class NumberWords
             return false;
         }));
     }
+
+    /**
+     * Like `spell()`, but returns the error instead of throwing it.
+     *
+     * Example: `NumberWords::safeSpell(21)->success` is `true`; with -1 it is `false`.
+     *
+     * @return SafeParseResult<string>
+     */
+    public static function safeSpell(int|float|string $number, NumberSystem $system = NumberSystem::Standard): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): string => self::spell($number, $system));
+    }
+
+    /**
+     * Like `spell()`, but returns `null` instead of throwing.
+     *
+     * Example: `NumberWords::trySpell(21)` returns 'iraika amby roapolo'; with -1 it returns `null`.
+     */
+    public static function trySpell(int|float|string $number, NumberSystem $system = NumberSystem::Standard): ?string
+    {
+        return self::safeSpell($number, $system)->data;
+    }
+
+    /**
+     * Like `spellOrdinal()`, but returns the error instead of throwing it.
+     *
+     * Example: `NumberWords::safeSpellOrdinal(3)->success` is `true`; with 0 it is `false`.
+     *
+     * @return SafeParseResult<string>
+     */
+    public static function safeSpellOrdinal(int|string $number, NumberSystem $system = NumberSystem::Standard): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): string => self::spellOrdinal($number, $system));
+    }
+
+    /**
+     * Like `spellOrdinal()`, but returns `null` instead of throwing.
+     *
+     * Example: `NumberWords::trySpellOrdinal(3)` returns 'fahatelo'; with 0 it returns `null`.
+     */
+    public static function trySpellOrdinal(int|string $number, NumberSystem $system = NumberSystem::Standard): ?string
+    {
+        return self::safeSpellOrdinal($number, $system)->data;
+    }
 }

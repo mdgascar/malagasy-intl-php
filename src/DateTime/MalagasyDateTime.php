@@ -7,6 +7,7 @@ namespace Mdgascar\MalagasyIntl\DateTime;
 use Mdgascar\MalagasyIntl\DateTime\Generated\DateFormats;
 use Mdgascar\MalagasyIntl\ErrorCode;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
+use Mdgascar\MalagasyIntl\SafeParseResult;
 
 /**
  * A date and a time of day, written in Malagasy: the date in a style, then the time in words.
@@ -73,5 +74,49 @@ final readonly class MalagasyDateTime
     public function spell(DateStyle $style = DateStyle::DEFAULT): string
     {
         return str_replace([self::DATE_PLACE, self::TIME_PLACE], [$this->date->format($style), $this->time->spell()], DateFormats::DATE_TIME_PATTERN);
+    }
+
+    /**
+     * Like `fromString()`, but returns the error instead of throwing it.
+     *
+     * Example: `MalagasyDateTime::safeFromString('2026-11-23T14:30')->success` is `true`; with '2026-11-23' it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromString(string $text): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromString($text));
+    }
+
+    /**
+     * Like `fromString()`, but returns `null` instead of throwing.
+     *
+     * Example: `MalagasyDateTime::tryFromString('2026-11-23T14:30')` returns a `MalagasyDateTime`; with '2026-11-23' it returns `null`.
+     */
+    public static function tryFromString(string $text): ?self
+    {
+        return self::safeFromString($text)->data;
+    }
+
+    /**
+     * Like `fromDateTime()`, but returns the error instead of throwing it.
+     *
+     * Example: `MalagasyDateTime::safeFromDateTime(new DateTimeImmutable('2026-11-23 14:30'))->success` is `true`; with a date in year 10000 it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromDateTime(\DateTimeInterface $dateTime): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromDateTime($dateTime));
+    }
+
+    /**
+     * Like `fromDateTime()`, but returns `null` instead of throwing.
+     *
+     * Example: `MalagasyDateTime::tryFromDateTime(new DateTimeImmutable('2026-11-23 14:30'))` returns a `MalagasyDateTime`; with a date in year 10000 it returns `null`.
+     */
+    public static function tryFromDateTime(\DateTimeInterface $dateTime): ?self
+    {
+        return self::safeFromDateTime($dateTime)->data;
     }
 }

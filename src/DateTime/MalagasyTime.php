@@ -168,4 +168,70 @@ final readonly class MalagasyTime
             return $times;
         });
     }
+
+    /**
+     * Like `fromString()`, but returns the error instead of throwing it.
+     *
+     * Example: `MalagasyTime::safeFromString('14:30')->success` is `true`; with '25:00' it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromString(string $text): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromString($text));
+    }
+
+    /**
+     * Like `fromString()`, but returns `null` instead of throwing.
+     *
+     * Example: `MalagasyTime::tryFromString('14:30')` returns a `MalagasyTime`; with '25:00' it returns `null`.
+     */
+    public static function tryFromString(string $text): ?self
+    {
+        return self::safeFromString($text)->data;
+    }
+
+    /**
+     * Like `fromParts()`, but returns the error instead of throwing it.
+     *
+     * Example: `MalagasyTime::safeFromParts(14, 30)->success` is `true`; with 24, 0 it is `false`.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromParts(int $hour, int $minute): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromParts($hour, $minute));
+    }
+
+    /**
+     * Like `fromParts()`, but returns `null` instead of throwing.
+     *
+     * Example: `MalagasyTime::tryFromParts(14, 30)` returns a `MalagasyTime`; with 24, 0 it returns `null`.
+     */
+    public static function tryFromParts(int $hour, int $minute): ?self
+    {
+        return self::safeFromParts($hour, $minute)->data;
+    }
+
+    /**
+     * Like `fromDateTime()`, but returns the error instead of throwing it.
+     *
+     * Example: `MalagasyTime::safeFromDateTime(new DateTimeImmutable('14:30'))->success` is `true`; it never fails for a real date.
+     *
+     * @return SafeParseResult<self>
+     */
+    public static function safeFromDateTime(\DateTimeInterface $time): SafeParseResult
+    {
+        return SafeParseResult::attempt(static fn(): self => self::fromDateTime($time));
+    }
+
+    /**
+     * Like `fromDateTime()`, but returns `null` instead of throwing.
+     *
+     * Example: `MalagasyTime::tryFromDateTime(new DateTimeImmutable('14:30'))` returns a `MalagasyTime`; it never fails for a real date.
+     */
+    public static function tryFromDateTime(\DateTimeInterface $time): ?self
+    {
+        return self::safeFromDateTime($time)->data;
+    }
 }
