@@ -110,6 +110,22 @@ MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra
 MalagasyDate::monthName(6);                                      // 'Jona'
 ```
 
+Set your choices once and call plain writers everywhere:
+
+```php
+use Mdgascar\MalagasyIntl\Malagasy;
+use Mdgascar\MalagasyIntl\PhoneNumber\PhoneNumberFormat;
+
+$mg = new Malagasy(phoneFormat: PhoneNumberFormat::International);
+$mg->words(21);              // 'iraika amby roapolo'
+$mg->money(1500);            // '1 500 Ar'
+$mg->phone('0341234567');    // '+261 34 12 345 67'
+$mg->date('2026-11-23');     // '23 Novambra 2026'
+```
+
+The constructor takes `system`, `ariary` (an `AriaryFormatSettings`), `phoneFormat` and `dateStyle`;
+each is typed, so there is no unknown option to mistype.
+
 Errors throw `Mdgascar\MalagasyIntl\MalagasyIntlException`; check `$exception->errorCode`
 (`ErrorCode::OutOfRange`, …), which is the same code in every malagasy-intl language.
 
