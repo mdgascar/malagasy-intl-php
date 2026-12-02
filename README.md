@@ -5,7 +5,7 @@
 
 Malagasy number words, Madagascar phone numbers, Ariary amounts and dates for PHP. Zero dependencies, PHP 8.3+.
 
-Implements spec 0.15.0.
+Implements spec 0.16.0.
 
 **Docs and live playground (run PHP in your browser):** [mdgascar.github.io/malagasy-intl-docs](https://mdgascar.github.io/malagasy-intl-docs/docs/installation/using-composer/)
 
@@ -53,6 +53,8 @@ PhoneNumber::tryParse('031 12 345 67'); // null
 PhoneNumber::safeParse('031 12 345 67')->error?->errorCode; // ErrorCode::UnknownOperator
 PhoneNumber::isValid($userInput);       // bool, never throws
 PhoneNumber::parse('020 22 421 19')->area?->name; // 'Antananarivo' (fixed line)
+PhoneNumber::parse('+261 (0)34 12 345 67');           // the same number: a (0) after +261 is ignored
+PhoneNumber::parse(341234567);                       // the same number: a whole number is its digits
 ```
 
 ```php
@@ -102,6 +104,7 @@ MalagasyDate::fromString('2026-11-23')->format(DateStyle::Full); // 'Alatsinainy
 MalagasyDate::fromDateTime(new DateTimeImmutable())->format(DateStyle::Numeric);
 MalagasyDate::parse('23 Novambra 2026')->month;                  // 11
 MalagasyTime::fromString('14:30')->spell();                      // "amin'ny roa sy telopolo minitra tolakandro"
+MalagasyTime::fromString('9h30')->spell();                         // "amin'ny sivy sy telopolo minitra maraina" (also '14:30:45': seconds are dropped)
 MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra 2026 amin'ny roa sy telopolo minitra tolakandro"
 MalagasyDate::monthName(6);                                      // 'Jona'
 ```

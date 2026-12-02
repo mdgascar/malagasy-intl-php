@@ -20,6 +20,8 @@ final class DateStyleMatcher
     private const string DAY_OR_MONTH = '([0-9]{1,2})';
     private const string YEAR = '([0-9]{1,4})';
     private const string ANY_SPACE = '[\s\p{Zs}]+';
+    private const string SLASH = '/';
+    private const string NUMERIC_SEPARATOR = '[\/.-]';
     private const string WHITESPACE = '/^\s+$/';
     private const string FIELD_YEAR = 'year';
     private const string FIELD_MONTH = 'month';
@@ -61,7 +63,11 @@ final class DateStyleMatcher
         foreach ($parts[0] as $part) {
             $capture = self::capturePattern($part);
             if ($capture === null) {
-                $source .= preg_match(self::WHITESPACE, $part) === 1 ? self::ANY_SPACE : preg_quote($part, '/');
+                $source .= match (true) {
+                    preg_match(self::WHITESPACE, $part) === 1 => self::ANY_SPACE,
+                    $part === self::SLASH => self::NUMERIC_SEPARATOR,
+                    default => preg_quote($part, '/'),
+                };
             } else {
                 $tokens[] = $part;
                 $source .= $capture;

@@ -27,6 +27,7 @@ final readonly class PhoneNumber
     private const int MAX_INPUT_LENGTH = 32;
     /** Spaces (including Unicode spaces such as NBSP), dashes, dots and parentheses. */
     private const string SEPARATORS = '/[\s\p{Zs}().-]/u';
+    private const string TRUNK_AFTER_COUNTRY_CODE = '/^(\+261|00261|261)\s*\(0\)/';
     /** A national significant number never starts with the trunk prefix 0 (ITU-T E.164). */
     private const string NATIONAL_NUMBER_DIGITS = '/^[1-9][0-9]*$/';
 
@@ -50,9 +51,12 @@ final readonly class PhoneNumber
      *
      * @throws MalagasyIntlException with `ErrorCode::InvalidFormat` or `ErrorCode::UnknownOperator`
      */
-    public static function parse(string $input): self
+    public static function parse(int|string $input): self
     {
-        $result = self::parseText($input);
+        $text = self::textOf($input);
+        $result = $text === null
+            ? new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the phone number as a string, or a whole number of digits.')
+            : self::parseText($text);
         if ($result instanceof MalagasyIntlException) {
             throw $result;
         }
@@ -80,10 +84,11 @@ final readonly class PhoneNumber
      */
     public static function safeParse(mixed $input): SafeParseResult
     {
-        if (!\is_string($input)) {
-            return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the phone number as a string.'));
+        $text = self::textOf($input);
+        if ($text === null) {
+            return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the phone number as a string, or a whole number of digits.'));
         }
-        $result = self::parseText($input);
+        $result = self::parseText($text);
 
         return $result instanceof self ? SafeParseResult::success($result) : SafeParseResult::failure($result);
     }
@@ -95,7 +100,9 @@ final readonly class PhoneNumber
      */
     public static function isValid(mixed $input): bool
     {
-        return \is_string($input) && self::parseText($input) instanceof self;
+        $text = self::textOf($input);
+
+        return $text !== null && self::parseText($text) instanceof self;
     }
 
     /**
@@ -143,6 +150,16 @@ final readonly class PhoneNumber
         return null;
     }
 
+    /** The text of a phone input: a string as it is, a whole number as its digits, else null. */
+    private static function textOf(mixed $input): ?string
+    {
+        if (\is_int($input) && $input >= 0) {
+            return (string) $input;
+        }
+
+        return \is_string($input) ? $input : null;
+    }
+
     private static function readNationalNumber(string $input): string|MalagasyIntlException
     {
         $length = preg_match_all('/./su', $input);
@@ -152,7 +169,8 @@ final readonly class PhoneNumber
         if ($length > self::MAX_INPUT_LENGTH) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Phone numbers are at most %d characters.', self::MAX_INPUT_LENGTH));
         }
-        $nationalNumber = self::stripNationalPrefix((string) preg_replace(self::SEPARATORS, '', $input));
+        $withoutTrunk = (string) preg_replace(self::TRUNK_AFTER_COUNTRY_CODE, '$1', $input);
+        $nationalNumber = self::stripNationalPrefix((string) preg_replace(self::SEPARATORS, '', $withoutTrunk));
         if ($nationalNumber === null || preg_match(self::NATIONAL_NUMBER_DIGITS, $nationalNumber) !== 1) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a Malagasy number such as 034 12 345 67.');
         }

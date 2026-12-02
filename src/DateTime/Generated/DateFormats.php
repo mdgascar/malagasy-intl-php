@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\DateTime\Generated;
 
 /**
- * Lookup tables from spec/modules/date-time/data.yaml (spec 0.15.0).
+ * Lookup tables from spec/modules/date-time/data.yaml (spec 0.16.0).
  *
  * @internal
  */

@@ -6,6 +6,26 @@ version in the first heading below and creates the GitHub release; Packagist pic
 What changed in the behaviour itself is in the
 [spec changelog](https://mdgascar.github.io/malagasy-intl-docs/docs/changelog/).
 
+## 0.17.0
+
+Implements spec 0.16.0: no cleanup code needed before calling the library. Inputs that were
+`INVALID_FORMAT` or `INVALID_TYPE` now work:
+
+| Call                                                          | Before           | Now                                    |
+| ------------------------------------------------------------- | ---------------- | -------------------------------------- |
+| `MalagasyTime::fromString('14:30:45')`                        | `INVALID_FORMAT` | the time to the minute (seconds dropped) |
+| `MalagasyTime::fromString('9h30')`, `'14h'`                   | `INVALID_FORMAT` | 9:30, 14:00                            |
+| `MalagasyDate::fromString('2026-1-5')`                        | `INVALID_FORMAT` | 5 January 2026                         |
+| `MalagasyDate::fromString('2026-11-23 14:30:45')`             | `INVALID_FORMAT` | 23 November 2026 (the time is ignored) |
+| `MalagasyDateTime::fromString('2026-11-23T14:30:45')`         | `INVALID_FORMAT` | seconds dropped                        |
+| `MalagasyDate::parse('23-11-2026')`, `'23.11.2026'`           | `INVALID_FORMAT` | 23 November 2026                       |
+| `PhoneNumber::parse('+261 (0)34 12 345 67')`                  | `INVALID_FORMAT` | the number                             |
+| `PhoneNumber::parse(341234567)`                               | `INVALID_TYPE`   | the number (its digits)                |
+
+Seconds are dropped, never rounded. A time zone (`Z`, `+03:00`) is still `INVALID_FORMAT`, with a
+message that says to pass a `DateTimeInterface` or leave the zone out. `PhoneNumber::parse()`
+now takes `int|string`.
+
 ## 0.16.0
 
 Implements spec 0.15.0. **Breaking:** amounts are written with the symbol after them by default.

@@ -6,6 +6,7 @@ namespace Mdgascar\MalagasyIntl\DateTime;
 
 use Mdgascar\MalagasyIntl\DateTime\Generated\DateFormats;
 use Mdgascar\MalagasyIntl\DateTime\Internal\SpelledTimeIndex;
+use Mdgascar\MalagasyIntl\DateTime\Internal\TimeText;
 use Mdgascar\MalagasyIntl\ErrorCode;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use Mdgascar\MalagasyIntl\NumberWords\NumberWords;
@@ -24,7 +25,6 @@ final readonly class MalagasyTime
     private const int HOURS_PER_DAY = 24;
     private const int HOURS_ON_THE_CLOCK = 12;
     private const int MINUTES_PER_HOUR = 60;
-    private const string TIME_TEXT = '/^(?<hour>[01]?[0-9]|2[0-3]):(?<minute>[0-5][0-9])$/D';
     private const string SPACES = '/[\s\p{Zs}]+/u';
     private const string APOSTROPHES = "/[\u{2018}\u{2019}\u{02BC}`\u{00B4}]/u";
 
@@ -42,11 +42,12 @@ final readonly class MalagasyTime
      */
     public static function fromString(string $text): self
     {
-        if (preg_match(self::TIME_TEXT, $text, $match) !== 1) {
-            throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a time as HH:MM.');
+        $clock = TimeText::read($text);
+        if ($clock === null) {
+            throw new MalagasyIntlException(ErrorCode::InvalidFormat, TimeText::failureMessage($text, 'Expected a time as HH:MM, HH:MM:SS or 9h30.'));
         }
 
-        return new self((int) $match['hour'], (int) $match['minute']);
+        return new self($clock['hour'], $clock['minute']);
     }
 
     /**

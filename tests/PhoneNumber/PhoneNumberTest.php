@@ -22,7 +22,11 @@ final class PhoneNumberTest extends TestCase
     private const int FUZZ_MAX_INPUT_LENGTH = 20;
     private const string YAS_NUMBER_WITH_NEW_PREFIX = '0381234567';
     /** A phone number given as an integer instead of a string. */
-    private const int NUMBER_NOT_A_STRING = 341234567;
+    private const float NUMBER_NOT_A_STRING = 3412345.5;
+    private const int WHOLE_NUMBER = 341234567;
+    private const int NEGATIVE_NUMBER = -341234567;
+    private const string TRUNK_NUMBER = '+261 (0)34 12 345 67';
+    private const string E164 = '+261341234567';
 
     public function testTryParseReturnsThePhoneNumberForValidInput(): void
     {
@@ -110,5 +114,22 @@ final class PhoneNumberTest extends TestCase
         $names = array_map(static fn(Operator $operator): string => $operator->displayName(), Operator::cases());
 
         self::assertSame(['Orange Madagascar', 'Airtel Madagascar', 'Yas Madagascar', 'Blueline', 'Gulfsat Madagascar'], $names);
+    }
+
+    public function testAWholeNumberIsReadAsItsDigits(): void
+    {
+        self::assertSame(self::E164, PhoneNumber::parse(self::WHOLE_NUMBER)->e164);
+        self::assertTrue(PhoneNumber::isValid(self::WHOLE_NUMBER));
+    }
+
+    public function testANegativeNumberIsInvalidType(): void
+    {
+        $this->expectExceptionObject(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the phone number as a string, or a whole number of digits.'));
+        PhoneNumber::parse(self::NEGATIVE_NUMBER);
+    }
+
+    public function testATrunkZeroInBracketsAfterTheCountryCodeIsIgnored(): void
+    {
+        self::assertSame(self::E164, PhoneNumber::parse(self::TRUNK_NUMBER)->e164);
     }
 }

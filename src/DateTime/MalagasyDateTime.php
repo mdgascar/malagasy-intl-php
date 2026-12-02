@@ -20,7 +20,7 @@ use Mdgascar\MalagasyIntl\SafeParseResult;
 final readonly class MalagasyDateTime
 {
     /** Rule 9: an ISO date, then T or a space, then the time. */
-    private const string DATE_TIME_TEXT = '/^(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2})[T ](?<time>[0-9]{1,2}:[0-9]{2})$/D';
+    private const string DATE_TIME_TEXT = '/^(?<date>[0-9]{4}-[0-9]{1,2}-[0-9]{1,2})[T ](?<time>.+)$/D';
     private const string DATE_PLACE = '{1}';
     private const string TIME_PLACE = '{0}';
 
@@ -39,7 +39,7 @@ final readonly class MalagasyDateTime
     public static function fromString(string $text): self
     {
         if (preg_match(self::DATE_TIME_TEXT, $text, $match) !== 1) {
-            throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date and a time as YYYY-MM-DDTHH:MM.');
+            throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date and a time as YYYY-MM-DDTHH:MM, with optional seconds.');
         }
 
         return new self(MalagasyDate::fromString($match['date']), MalagasyTime::fromString($match['time']));

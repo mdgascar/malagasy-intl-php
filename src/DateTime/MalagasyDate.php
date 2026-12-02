@@ -6,6 +6,7 @@ namespace Mdgascar\MalagasyIntl\DateTime;
 
 use Mdgascar\MalagasyIntl\DateTime\Generated\DateFormats;
 use Mdgascar\MalagasyIntl\DateTime\Internal\DateStyleMatcher;
+use Mdgascar\MalagasyIntl\DateTime\Internal\TimeText;
 use Mdgascar\MalagasyIntl\ErrorCode;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use Mdgascar\MalagasyIntl\SafeParseResult;
@@ -22,7 +23,7 @@ use Mdgascar\MalagasyIntl\SafeParseResult;
  */
 final readonly class MalagasyDate
 {
-    private const string ISO_DATE = '/^(?<year>[0-9]{4})-(?<month>[0-9]{2})-(?<day>[0-9]{2})$/';
+    private const string ISO_DATE = '/^(?<year>[0-9]{4})-(?<month>[0-9]{1,2})-(?<day>[0-9]{1,2})(?:[T ](?<time>.+))?$/D';
     /** CLDR pattern letters used by the spec styles; longest first so MMMM wins over MM. */
     private const string PATTERN_TOKEN = '/EEEE|MMMM|MMM|MM|dd|d|y/';
     private const string TWO_DIGITS = '%02d';
@@ -47,6 +48,10 @@ final readonly class MalagasyDate
     {
         if (preg_match(self::ISO_DATE, $text, $match) !== 1) {
             throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date as YYYY-MM-DD.');
+        }
+        $time = $match['time'] ?? null;
+        if ($time !== null && TimeText::read($time) === null) {
+            throw new MalagasyIntlException(ErrorCode::InvalidFormat, TimeText::failureMessage($time, 'Expected a date as YYYY-MM-DD, then an optional time.'));
         }
 
         return self::checkedDate((int) $match['year'], (int) $match['month'], (int) $match['day'], ErrorCode::InvalidFormat);
