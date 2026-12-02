@@ -6,11 +6,11 @@ namespace Mdgascar\MalagasyIntl\Tests\DateTime;
 
 use Mdgascar\MalagasyIntl\DateTime\DateStyle;
 use Mdgascar\MalagasyIntl\DateTime\MalagasyDate;
+use Mdgascar\MalagasyIntl\Tests\Support\Randomness;
 use PHPUnit\Framework\TestCase;
 
 final class MalagasyDateTest extends TestCase
 {
-    private const int RANDOM_SEED = 2026;
     private const int FUZZ_RUNS = 2000;
     /** Four-digit years, so the CLDR short style (y-MM-dd) writes them exactly as ISO text. */
     private const int FIRST_FOUR_DIGIT_YEAR = 1000;
@@ -29,7 +29,7 @@ final class MalagasyDateTest extends TestCase
 
     public function testWritesTheShortStyleExactlyAsTheIsoTextItReads(): void
     {
-        mt_srand(self::RANDOM_SEED);
+        Randomness::seed();
         $first = (new \DateTimeImmutable())->setDate(self::FIRST_FOUR_DIGIT_YEAR, 1, 1)->getTimestamp();
         $last = (new \DateTimeImmutable())->setDate(self::LAST_SUPPORTED_YEAR, self::DECEMBER, self::LAST_DAY_OF_DECEMBER)->getTimestamp();
         for ($run = 0; $run < self::FUZZ_RUNS; ++$run) {

@@ -14,6 +14,7 @@ interface PhoneData {
     readonly internationalPrefix: string;
     readonly trunkPrefix: string;
     readonly nationalNumberLength: number;
+    readonly maxInputLength: number;
     readonly grouping: readonly number[];
   };
   readonly operators: readonly {
@@ -43,6 +44,7 @@ interface PhoneTables {
   readonly internationalPrefix: string;
   readonly trunkPrefix: string;
   readonly nationalNumberLength: number;
+  readonly maxInputLength: number;
   readonly grouping: readonly number[];
   readonly operators: readonly { readonly id: string; readonly name: string }[];
   readonly operatorByPrefix: readonly (readonly [string, string])[];
@@ -64,6 +66,7 @@ function phoneTables(data: PhoneData): PhoneTables {
     internationalPrefix: data.plan.internationalPrefix,
     trunkPrefix: data.plan.trunkPrefix,
     nationalNumberLength: data.plan.nationalNumberLength,
+    maxInputLength: data.plan.maxInputLength,
     grouping: [...data.plan.grouping],
     operators: data.operators.map(({ id, name }) => ({ id, name })),
     operatorByPrefix,
@@ -135,6 +138,11 @@ export function emit(data: PhoneData, source: string): PhpOutput[] {
             name: "NATIONAL_NUMBER_LENGTH",
             type: "int",
             value: tables.nationalNumberLength,
+          },
+          {
+            name: "MAX_INPUT_LENGTH",
+            type: "int",
+            value: tables.maxInputLength,
           },
           {
             name: "GROUPING",

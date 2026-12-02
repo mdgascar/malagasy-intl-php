@@ -23,9 +23,12 @@ interface DateData {
   readonly dateTime: { readonly pattern: string };
   readonly time: {
     readonly prefix: string;
+    readonly hourWord: string;
     readonly after: string;
     readonly minuteWord: string;
   };
+  readonly timeZone: { readonly offsetMinutes: number };
+  readonly epoch: { readonly minMilliseconds: number; readonly maxMilliseconds: number };
   readonly dayParts: readonly {
     readonly from: number;
     readonly to: number;
@@ -53,6 +56,9 @@ interface DateTables {
   readonly maxTimeReadLength: number;
   readonly dateTimePattern: string;
   readonly time: DateData["time"];
+  readonly timeZoneOffsetMinutes: number;
+  readonly epochMinMilliseconds: number;
+  readonly epochMaxMilliseconds: number;
   readonly dayParts: readonly string[];
   readonly maxReadLength: number;
 }
@@ -101,6 +107,9 @@ function dateTables(data: DateData): DateTables {
     maxTimeReadLength: data.limits.maxTimeReadLength,
     dateTimePattern: data.dateTime.pattern,
     time: data.time,
+    timeZoneOffsetMinutes: data.timeZone.offsetMinutes,
+    epochMinMilliseconds: data.epoch.minMilliseconds,
+    epochMaxMilliseconds: data.epoch.maxMilliseconds,
     dayParts: dayPartByHour(data.dayParts),
   };
 }
@@ -203,10 +212,26 @@ export function emit(data: DateData, source: string): PhpOutput[] {
           },
           { name: "TIME_PREFIX", type: "string", value: tables.time.prefix },
           { name: "TIME_AFTER", type: "string", value: tables.time.after },
+          { name: "TIME_HOUR_WORD", type: "string", value: tables.time.hourWord },
           {
             name: "TIME_MINUTE_WORD",
             type: "string",
             value: tables.time.minuteWord,
+          },
+          {
+            name: "MADAGASCAR_OFFSET_MINUTES",
+            type: "int",
+            value: tables.timeZoneOffsetMinutes,
+          },
+          {
+            name: "EPOCH_MIN_MILLISECONDS",
+            type: "int",
+            value: tables.epochMinMilliseconds,
+          },
+          {
+            name: "EPOCH_MAX_MILLISECONDS",
+            type: "int",
+            value: tables.epochMaxMilliseconds,
           },
           {
             name: "DAY_PARTS",

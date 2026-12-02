@@ -6,16 +6,61 @@ version in the first heading below and creates the GitHub release; Packagist pic
 What changed in the behaviour itself is in the
 [spec changelog](https://mdgascar.github.io/malagasy-intl-docs/docs/changelog/).
 
+## 0.17.0
+
+Implements spec 0.16.0: no cleanup code needed before calling the library. Inputs that were
+`INVALID_FORMAT` or `INVALID_TYPE` now work:
+
+| Call                                                                                     | Before           | Now                                                               |
+| ---------------------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------- |
+| `MalagasyTime::fromString('14:30:45')`                                                   | `INVALID_FORMAT` | the time to the minute (seconds dropped)                          |
+| `MalagasyTime::fromString('9h30')`, `'14h'`                                              | `INVALID_FORMAT` | 9:30, 14:00                                                       |
+| `MalagasyDate::fromString('2026-1-5')`                                                   | `INVALID_FORMAT` | 5 January 2026                                                    |
+| `MalagasyDate::fromString('2026-11-23 14:30:45')`                                        | `INVALID_FORMAT` | 23 November 2026 (the time is ignored)                            |
+| `MalagasyDateTime::fromString('2026-11-23T14:30:45')`                                    | `INVALID_FORMAT` | seconds dropped                                                   |
+| `MalagasyDate::parse('23-11-2026')`, `'23.11.2026'`                                      | `INVALID_FORMAT` | 23 November 2026                                                  |
+| `PhoneNumber::parse('+261 (0)34 12 345 67')`                                             | `INVALID_FORMAT` | the number                                                        |
+| `MalagasyTime::fromString('14:30Z')`, `MalagasyDate::fromString('2026-11-23T22:30:00Z')` | `INVALID_FORMAT` | read as an instant in Madagascar time (UTC+3): 17:30, 24 November |
+| `PhoneNumber::parse(341234567)`                                                          | `INVALID_TYPE`   | the number (its digits)                                           |
+
+**Breaking:** `MalagasyTime::spell()` and `MalagasyDateTime::spell()` say `ora` (hour) after the hour,
+and `MalagasyTime::parse()` reads only the new spelling.
+
+| Time  | Before                                       | Now                                              |
+| ----- | -------------------------------------------- | ------------------------------------------------ |
+| 14:30 | `amin'ny roa sy telopolo minitra tolakandro` | `amin'ny roa ora sy telopolo minitra tolakandro` |
+| 14:00 | `amin'ny roa tolakandro`                     | `amin'ny roa ora tolakandro`                     |
+
+Seconds are dropped, never rounded. Text with a time zone (`Z`, `+03:00`, `-05:00`) is an
+instant, read in Madagascar time: UTC+3 all year, with no daylight saving, so the day can
+change (`2026-11-23T22:30:00Z` is 24 November, 01:30). `PhoneNumber::parse()` now takes
+`int|string`.
+
+Also new in 0.17.0:
+
+| Call                                                                          | Before                    | Now                                                                                                                                                   |
+| ----------------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MalagasyDate::fromMilliseconds(1764000000000)` (and Time, DateTime)          | not available             | Unix milliseconds read in Madagascar time (2001 to 2200)                                                                                              |
+| `MalagasyDate::fromString(' 2026-11-23 ')`, `NumberWords::spell(' 1 ')`       | `INVALID_FORMAT`          | spaces around the text are ignored                                                                                                                    |
+| `NumberWords::parseOrdinal('fahatelo')`                                       | not available             | `3` (with `safeParseOrdinal` and `tryParseOrdinal`)                                                                                                   |
+| `MalagasyDateTime::parse("23 Novambra 2026 amin'ny roa ora tolakandro")`      | not available             | the date and the time (with `safeParse` and `tryParse`)                                                                                               |
+| `Ariary::formatInput('1500,')`, `PhoneNumber::formatInput('0341')`            | not available             | text grouped while the user types                                                                                                                     |
+| `ErrorCode::InvalidFormat->describe(MessageLocale::French)`                   | not available             | a message for the end user                                                                                                                            |
+| `(new Malagasy(phoneFormat: PhoneNumberFormat::International))->phone($text)` | not available             | every writer with the app's settings built in: `words`, `ordinal`, `money`, `phone`, `date`, `time`, `dateTime`, `phoneInput`, `amountInput`, `error` |
+| `new AriaryFormatSettings(...)->parse($value)` and `->format($amount)`        | in each framework adapter | one settings class in the core, shared by Laravel and Symfony                                                                                         |
+| `AllowedSign::Any->accepts($amount)`                                          | in each framework adapter | one enum in the core                                                                                                                                  |
+| `ReadableText::Date->isReadable($value)`                                      | in each framework adapter | one enum for the kinds of text the adapters validate: `Words`, `Ordinal`, `Date`, `Time`, `DateTime`                                                  |
+
 ## 0.16.0
 
 Implements spec 0.15.0. **Breaking:** amounts are written with the symbol after them by default.
 
-| Call                                                     | Before           | Now          |
-| -------------------------------------------------------- | ---------------- | ------------ |
-| `Ariary::fromInt(1500)->format()`                        | `Ar 1 500`       | `1 500 Ar`   |
-| `Ariary::fromInt(1500)->format(position: SymbolPosition::Before)` | `Ar 1 500` | `Ar 1 500` |
-| `Ariary::fromInt(-1500)->format()`                       | `OUT_OF_RANGE`   | `-1 500 Ar`  |
-| `Ariary::parse('-1 500 Ar')->amount()`                   | `INVALID_FORMAT` | `-1500`      |
+| Call                                                              | Before           | Now         |
+| ----------------------------------------------------------------- | ---------------- | ----------- |
+| `Ariary::fromInt(1500)->format()`                                 | `Ar 1 500`       | `1 500 Ar`  |
+| `Ariary::fromInt(1500)->format(position: SymbolPosition::Before)` | `Ar 1 500`       | `Ar 1 500`  |
+| `Ariary::fromInt(-1500)->format()`                                | `OUT_OF_RANGE`   | `-1 500 Ar` |
+| `Ariary::parse('-1 500 Ar')->amount()`                            | `INVALID_FORMAT` | `-1500`     |
 
 Negative amounts take the minus sign right before the digits; `spell()`, `toFmg()` and
 `fromFmg()` stay from 0 (`OUT_OF_RANGE`). New `SymbolPosition::DEFAULT` (`After`).
@@ -54,15 +99,15 @@ count every minute with `minitra`, and the parts of the day change at night.
 Implements spec 0.12.0. **Breaking: renamed** so each name says what it does. No behaviour
 changes.
 
-| Before                                   | Now                                              |
-| ---------------------------------------- | ------------------------------------------------ |
-| Composer `mdgascar/mdg-utils`            | `mdgascar/malagasy-intl`                         |
-| namespace `Mdgascar\MdgUtils`            | `Mdgascar\MalagasyIntl`                          |
-| `Mdgascar\MdgUtils\Words\…`              | `Mdgascar\MalagasyIntl\NumberWords\…`            |
-| `Mdgascar\MdgUtils\Phone\…`              | `Mdgascar\MalagasyIntl\PhoneNumber\…`            |
-| `Mdgascar\MdgUtils\Date\…`               | `Mdgascar\MalagasyIntl\DateTime\…`               |
-| `MdgUtilsException`                      | `MalagasyIntlException`                          |
-| `Spec::VERSION`                          | `SpecVersion::VERSION`                           |
+| Before                        | Now                                   |
+| ----------------------------- | ------------------------------------- |
+| Composer `mdgascar/mdg-utils` | `mdgascar/malagasy-intl`              |
+| namespace `Mdgascar\MdgUtils` | `Mdgascar\MalagasyIntl`               |
+| `Mdgascar\MdgUtils\Words\…`   | `Mdgascar\MalagasyIntl\NumberWords\…` |
+| `Mdgascar\MdgUtils\Phone\…`   | `Mdgascar\MalagasyIntl\PhoneNumber\…` |
+| `Mdgascar\MdgUtils\Date\…`    | `Mdgascar\MalagasyIntl\DateTime\…`    |
+| `MdgUtilsException`           | `MalagasyIntlException`               |
+| `Spec::VERSION`               | `SpecVersion::VERSION`                |
 
 Class, method and enum names inside the modules stay the same (`NumberWords::spell`,
 `PhoneNumber::parse`, `Ariary::fromInt`, `MalagasyDate::format`). To upgrade, run

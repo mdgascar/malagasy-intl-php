@@ -96,11 +96,8 @@ final class ExactDecimal
     public static function canonicalise(string $text): string
     {
         $parts = explode(self::POINT, $text);
-        $whole = ltrim($parts[0], self::ZERO);
-        $whole = $whole === '' ? self::ZERO : $whole;
-        $decimals = rtrim($parts[1] ?? '', self::ZERO);
 
-        return $decimals === '' ? $whole : $whole . self::POINT . $decimals;
+        return self::compose($parts[0], $parts[1] ?? '');
     }
 
     /**
@@ -109,25 +106,34 @@ final class ExactDecimal
     public static function add(string $left, string $right): string
     {
         $length = max(\strlen($left), \strlen($right));
-        $left = str_pad($left, $length, self::ZERO, \STR_PAD_LEFT);
-        $right = str_pad($right, $length, self::ZERO, \STR_PAD_LEFT);
+        $paddedLeft = str_pad($left, $length, self::ZERO, \STR_PAD_LEFT);
+        $paddedRight = str_pad($right, $length, self::ZERO, \STR_PAD_LEFT);
         $result = '';
         $carry = 0;
         for ($index = $length - 1; $index >= 0; --$index) {
-            $sum = (int) $left[$index] + (int) $right[$index] + $carry;
+            $sum = (int) $paddedLeft[$index] + (int) $paddedRight[$index] + $carry;
             $result = (string) ($sum % self::BASE) . $result;
             $carry = intdiv($sum, self::BASE);
         }
-        $total = ltrim(($carry > 0 ? (string) $carry : '') . $result, self::ZERO);
 
-        return $total === '' ? self::ZERO : $total;
+        return self::significantDigits(($carry > 0 ? (string) $carry : '') . $result);
+    }
+
+    /**
+     * The digits without leading zeros, `0` when there are only zeros: `'0012'` → `'12'`.
+     */
+    public static function significantDigits(string $digits): string
+    {
+        $significant = ltrim($digits, self::ZERO);
+
+        return $significant === '' ? self::ZERO : $significant;
     }
 
     /**
      * Whether digit text without leading zeros is larger than `$max`, compared as text because
      * (int) would silently clamp a longer number to PHP_INT_MAX.
      */
-    public static function exceeds(string $digits, string $max): bool
+    private static function exceeds(string $digits, string $max): bool
     {
         return \strlen($digits) > \strlen($max) || (\strlen($digits) === \strlen($max) && strcmp($digits, $max) > 0);
     }
@@ -164,16 +170,23 @@ final class ExactDecimal
     private static function fromScaled(string $digits, int $places): string
     {
         if ($places <= 0) {
-            $whole = ltrim($digits . str_repeat(self::ZERO, -$places), self::ZERO);
-
-            return $whole === '' ? self::ZERO : $whole;
+            return self::significantDigits($digits . str_repeat(self::ZERO, -$places));
         }
         $padded = str_pad($digits, $places + 1, self::ZERO, \STR_PAD_LEFT);
         $point = \strlen($padded) - $places;
-        $whole = ltrim(substr($padded, 0, $point), self::ZERO);
-        $decimals = rtrim(substr($padded, $point), self::ZERO);
-        $whole = $whole === '' ? self::ZERO : $whole;
 
-        return $decimals === '' ? $whole : $whole . self::POINT . $decimals;
+        return self::compose(substr($padded, 0, $point), substr($padded, $point));
+    }
+
+    /**
+     * The whole part without leading zeros, then a point and the decimals without trailing
+     * zeros, or no point when no decimal is left.
+     */
+    private static function compose(string $whole, string $decimals): string
+    {
+        $significantWhole = self::significantDigits($whole);
+        $significantDecimals = rtrim($decimals, self::ZERO);
+
+        return $significantDecimals === '' ? $significantWhole : $significantWhole . self::POINT . $significantDecimals;
     }
 }
