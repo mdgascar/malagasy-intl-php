@@ -5,7 +5,7 @@
 
 Malagasy number words, Madagascar phone numbers, Ariary amounts and dates for PHP. Zero dependencies, PHP 8.3+.
 
-Implements spec 0.15.0.
+Implements spec 0.16.0.
 
 **Docs and live playground (run PHP in your browser):** [mdgascar.github.io/malagasy-intl-docs](https://mdgascar.github.io/malagasy-intl-docs/docs/installation/using-composer/)
 
@@ -53,6 +53,8 @@ PhoneNumber::tryParse('031 12 345 67'); // null
 PhoneNumber::safeParse('031 12 345 67')->error?->errorCode; // ErrorCode::UnknownOperator
 PhoneNumber::isValid($userInput);       // bool, never throws
 PhoneNumber::parse('020 22 421 19')->area?->name; // 'Antananarivo' (fixed line)
+PhoneNumber::parse('+261 (0)34 12 345 67');           // the same number: a (0) after +261 is ignored
+PhoneNumber::parse(341234567);                       // the same number: a whole number is its digits
 ```
 
 ```php
@@ -101,10 +103,28 @@ MalagasyDate::fromString('2026-11-23')->format();                // '23 Novambra
 MalagasyDate::fromString('2026-11-23')->format(DateStyle::Full); // 'Alatsinainy 23 Novambra 2026'
 MalagasyDate::fromDateTime(new DateTimeImmutable())->format(DateStyle::Numeric);
 MalagasyDate::parse('23 Novambra 2026')->month;                  // 11
-MalagasyTime::fromString('14:30')->spell();                      // "amin'ny roa sy telopolo minitra tolakandro"
-MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra 2026 amin'ny roa sy telopolo minitra tolakandro"
+MalagasyTime::fromString('14:30')->spell();                      // "amin'ny roa ora sy telopolo minitra tolakandro"
+MalagasyDate::fromString('2026-11-23T22:30:00Z')->format();  // '24 Novambra 2026' (a time zone: read in Madagascar time, UTC+3)
+MalagasyTime::fromString('9h30')->spell();                         // "amin'ny sivy ora sy telopolo minitra maraina" (also '14:30:45': seconds are dropped)
+MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra 2026 amin'ny roa ora sy telopolo minitra tolakandro"
 MalagasyDate::monthName(6);                                      // 'Jona'
 ```
+
+Set your choices once and call plain writers everywhere:
+
+```php
+use Mdgascar\MalagasyIntl\Malagasy;
+use Mdgascar\MalagasyIntl\PhoneNumber\PhoneNumberFormat;
+
+$mg = new Malagasy(phoneFormat: PhoneNumberFormat::International);
+$mg->words(21);              // 'iraika amby roapolo'
+$mg->money(1500);            // '1 500 Ar'
+$mg->phone('0341234567');    // '+261 34 12 345 67'
+$mg->date('2026-11-23');     // '23 Novambra 2026'
+```
+
+The constructor takes `system`, `ariary` (an `AriaryFormatSettings`), `phoneFormat` and `dateStyle`;
+each is typed, so there is no unknown option to mistype.
 
 Errors throw `Mdgascar\MalagasyIntl\MalagasyIntlException`; check `$exception->errorCode`
 (`ErrorCode::OutOfRange`, …), which is the same code in every malagasy-intl language.

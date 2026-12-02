@@ -19,6 +19,8 @@ final class WordsToNumberParser
 {
     private const int BASE = 10;
     private const string ZERO = '0';
+    private const string ONE = '1';
+    private const string WORD_SEPARATOR = ' ';
     /** A phrase alternates a word and a joiner: word, joiner, word, …. */
     private const int TOKENS_PER_STEP = 2;
     /** The longest phrase below 1000: three words and two joiners. */
@@ -47,7 +49,7 @@ final class WordsToNumberParser
      */
     public static function candidates(string $words): array
     {
-        $parts = self::splitTokensOn(explode(' ', $words), WordTables::DECIMAL_SEPARATOR);
+        $parts = self::splitTokensOn(explode(self::WORD_SEPARATOR, $words), WordTables::DECIMAL_SEPARATOR);
         if (\count($parts) > self::MAX_PARTS) {
             return ['wholes' => [], 'decimals' => null];
         }
@@ -72,16 +74,28 @@ final class WordsToNumberParser
         }
         $totals = [self::ZERO];
         foreach (self::splitTokensOn($tokens, WordTables::JOINER_BETWEEN_GROUPS) as $group) {
-            $sums = [];
-            foreach ($totals as $total) {
-                foreach (self::groupCandidates($group) as $value) {
-                    $sums[] = ExactDecimal::add($total, $value);
-                }
-            }
-            $totals = self::capReadings($sums);
+            $totals = self::capReadings(self::sumsOf($totals, self::groupCandidates($group)));
         }
 
         return $totals;
+    }
+
+    /**
+     * @param list<string> $totals
+     * @param list<string> $values
+     *
+     * @return list<string>
+     */
+    private static function sumsOf(array $totals, array $values): array
+    {
+        $sums = [];
+        foreach ($totals as $total) {
+            foreach ($values as $value) {
+                $sums[] = ExactDecimal::add($total, $value);
+            }
+        }
+
+        return $sums;
     }
 
     /**
@@ -121,7 +135,7 @@ final class WordsToNumberParser
 
             return $phrase === null ? [] : [$phrase];
         }
-        $counts = $last === 0 ? ['1'] : (new self($tokens))->exactCounts(0, $last);
+        $counts = $last === 0 ? [self::ONE] : (new self($tokens))->exactCounts(0, $last);
 
         return array_map(static fn(string $count): string => self::timesPowerOfTen($count, $exponent), $counts);
     }
@@ -133,12 +147,11 @@ final class WordsToNumberParser
      */
     private function exactCounts(int $start, int $end): array
     {
-        $text = implode(' ', \array_slice($this->tokens, $start, $end - $start));
+        $text = implode(self::WORD_SEPARATOR, \array_slice($this->tokens, $start, $end - $start));
 
         return array_values(array_filter(
             $this->candidateValues($start, $end),
-            static fn(string $count): bool => CardinalSpeller::spellCount($count, NumberSystem::Standard) === $text
-                || CardinalSpeller::spellCount($count, NumberSystem::Traditional) === $text,
+            static fn(string $count): bool => SpellingSystems::spell(static fn(NumberSystem $system): string => CardinalSpeller::spellCount($count, $system), $text),
         ));
     }
 
@@ -178,7 +191,7 @@ final class WordsToNumberParser
                 continue;
             }
             $lefts = $split === $start ? [self::ZERO] : $this->candidateValues($start, $split - 1);
-            $counts = $split === $end - 1 ? ['1'] : $this->exactCounts($split, $end - 1);
+            $counts = $split === $end - 1 ? [self::ONE] : $this->exactCounts($split, $end - 1);
             $found = [...$found, ...self::groupedSums($lefts, $counts, $exponent)];
         }
 
@@ -196,7 +209,7 @@ final class WordsToNumberParser
         $hasPhraseCount = self::isPhraseCountGroup($word);
         $first = $hasPhraseCount ? max($start, $end - 1 - self::MAX_PHRASE_TOKENS) : $start;
         $largestLeft = str_repeat(self::LARGEST_DIGIT, $exponent);
-        $maxLeftTokens = \count(explode(' ', CardinalSpeller::spellCount($largestLeft, NumberSystem::Standard)));
+        $maxLeftTokens = \count(explode(self::WORD_SEPARATOR, CardinalSpeller::spellCount($largestLeft, NumberSystem::Standard)));
 
         return [$first, min($end - 1, $start + $maxLeftTokens + 1)];
     }

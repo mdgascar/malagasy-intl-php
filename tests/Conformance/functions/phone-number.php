@@ -25,5 +25,7 @@ return [
     'parsePhone' => static fn(mixed $input): array => $toArray(PhoneNumber::parse($input)),
     'formatPhone' => static fn(mixed $input, mixed $format): string => PhoneNumber::parse($input) // @phpstan-ignore argument.type
         ->format(PhoneNumberFormat::from($format)), // @phpstan-ignore argument.type
+    // @phpstan-ignore argument.type
+    'formatPhoneInput' => static fn(mixed $text): string => PhoneNumber::formatInput($text),
     'isValidPhone' => static fn(mixed $input): bool => PhoneNumber::isValid($input),
 ];

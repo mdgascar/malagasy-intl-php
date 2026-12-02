@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\DateTime\Generated;
 
 /**
- * Lookup tables from spec/modules/date-time/data.yaml (spec 0.15.0).
+ * Lookup tables from spec/modules/date-time/data.yaml (spec 0.16.0).
  *
  * @internal
  */
@@ -85,7 +85,15 @@ final class DateFormats
 
     public const string TIME_AFTER = 'sy';
 
+    public const string TIME_HOUR_WORD = 'ora';
+
     public const string TIME_MINUTE_WORD = 'minitra';
+
+    public const int MADAGASCAR_OFFSET_MINUTES = 180;
+
+    public const int EPOCH_MIN_MILLISECONDS = 1000000000000;
+
+    public const int EPOCH_MAX_MILLISECONDS = 7258118400000;
 
     /** @var list<string> */
     public const array DAY_PARTS = [
