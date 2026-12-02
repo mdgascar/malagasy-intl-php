@@ -103,9 +103,10 @@ MalagasyDate::fromString('2026-11-23')->format();                // '23 Novambra
 MalagasyDate::fromString('2026-11-23')->format(DateStyle::Full); // 'Alatsinainy 23 Novambra 2026'
 MalagasyDate::fromDateTime(new DateTimeImmutable())->format(DateStyle::Numeric);
 MalagasyDate::parse('23 Novambra 2026')->month;                  // 11
-MalagasyTime::fromString('14:30')->spell();                      // "amin'ny roa sy telopolo minitra tolakandro"
-MalagasyTime::fromString('9h30')->spell();                         // "amin'ny sivy sy telopolo minitra maraina" (also '14:30:45': seconds are dropped)
-MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra 2026 amin'ny roa sy telopolo minitra tolakandro"
+MalagasyTime::fromString('14:30')->spell();                      // "amin'ny roa ora sy telopolo minitra tolakandro"
+MalagasyDate::fromString('2026-11-23T22:30:00Z')->format();  // '24 Novambra 2026' (a time zone: read in Madagascar time, UTC+3)
+MalagasyTime::fromString('9h30')->spell();                         // "amin'ny sivy ora sy telopolo minitra maraina" (also '14:30:45': seconds are dropped)
+MalagasyDateTime::fromString('2026-11-23T14:30')->spell();       // "23 Novambra 2026 amin'ny roa ora sy telopolo minitra tolakandro"
 MalagasyDate::monthName(6);                                      // 'Jona'
 ```
 

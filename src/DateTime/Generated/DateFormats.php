@@ -85,7 +85,11 @@ final class DateFormats
 
     public const string TIME_AFTER = 'sy';
 
+    public const string TIME_HOUR_WORD = 'ora';
+
     public const string TIME_MINUTE_WORD = 'minitra';
+
+    public const int MADAGASCAR_OFFSET_MINUTES = 180;
 
     /** @var list<string> */
     public const array DAY_PARTS = [

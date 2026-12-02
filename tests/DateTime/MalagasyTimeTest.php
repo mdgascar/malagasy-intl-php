@@ -16,7 +16,7 @@ final class MalagasyTimeTest extends TestCase
     private const int MINUTES_PER_HOUR = 60;
     private const int AFTERNOON_HOUR = 14;
     private const int HALF_HOUR = 30;
-    private const string HALF_PAST_TWO = "amin'ny roa sy telopolo minitra tolakandro";
+    private const string HALF_PAST_TWO = "amin'ny roa ora sy telopolo minitra tolakandro";
     private const int TOO_LONG_REPEATS = 60;
     private const int SAMPLE_AMOUNT = 1500;
 

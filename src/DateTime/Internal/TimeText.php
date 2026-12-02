@@ -4,22 +4,24 @@ declare(strict_types=1);
 
 namespace Mdgascar\MalagasyIntl\DateTime\Internal;
 
+use Mdgascar\MalagasyIntl\DateTime\Generated\DateFormats;
+
 /**
- * Reads a time written as text (rule 7): `14:30`, `9:05`, `14:30:45` (seconds are dropped, never
- * rounded) and the Malagasy and French way, `9h30` or `14h`.
+ * Reads a time written as text (rules 7 and 10): `14:30`, `9:05`, `14:30:45` (seconds are dropped,
+ * never rounded), the Malagasy and French way, `9h30` or `14h`, and any of them followed by a time
+ * zone (`Z`, `+03:00`), which makes it an instant read in Madagascar time.
  *
  * @internal not part of the public API; use `MalagasyTime::fromString()`
  */
 final class TimeText
 {
-    /** Why a time zone is refused: the local time it means cannot be guessed. */
-    public const string TIME_ZONE_MESSAGE = 'Time zones are not read: pass a DateTimeInterface, or write the time without the zone.';
-
     private const string CLOCK_TEXT = '/^(?<hour>[01]?[0-9]|2[0-3])(?::(?<minute>[0-5][0-9])(?::[0-5][0-9])?|h(?<hourMinute>[0-5][0-9])?)$/Di';
-    private const string TIME_ZONE_SUFFIX = '/(?:z|[+-][0-9]{2}(?::?[0-9]{2})?)$/i';
+    private const string TIME_ZONE_SUFFIX = '/(?:z|(?<sign>[+-])(?<zoneHour>[01][0-9]|2[0-3])(?::?(?<zoneMinute>[0-5][0-9]))?)$/i';
+    private const int MINUTES_PER_HOUR = 60;
+    private const int MINUTES_PER_DAY = 1440;
 
     /**
-     * The hour and minute of a time written as text.
+     * The hour and minute of a time written as text, with no time zone.
      *
      * Example: `TimeText::read('9h30')` returns `['hour' => 9, 'minute' => 30]`.
      *
@@ -36,18 +38,27 @@ final class TimeText
     }
 
     /**
-     * Whether a time text ends with a time zone (`Z`, `+03:00`).
+     * A time written as text, with its time zone if any, moved to Madagascar time.
      *
-     * Example: `TimeText::hasTimeZone('14:30:00Z')` is `true`.
+     * Example: `TimeText::inMadagascar('22:30Z')` returns `['hour' => 1, 'minute' => 30, 'dayShift' => 1]`.
+     *
+     * @return array{hour: int, minute: int, dayShift: int}|null `dayShift` is -1, 0 or 1 days from the written date; null when the text is not a time
      */
-    public static function hasTimeZone(string $text): bool
+    public static function inMadagascar(string $text): ?array
     {
-        return preg_match(self::TIME_ZONE_SUFFIX, $text) === 1;
-    }
+        $hasZone = preg_match(self::TIME_ZONE_SUFFIX, $text, $zone, PREG_OFFSET_CAPTURE) === 1;
+        $clock = self::read($hasZone ? substr($text, 0, $zone[0][1]) : $text);
+        if ($clock === null) {
+            return null;
+        }
+        $offset = $hasZone && isset($zone['sign'])
+            ? ($zone['sign'][0] === '-' ? -1 : 1) * ((int) $zone['zoneHour'][0] * self::MINUTES_PER_HOUR + (int) ($zone['zoneMinute'][0] ?? 0))
+            : 0;
+        $shift = $hasZone ? DateFormats::MADAGASCAR_OFFSET_MINUTES - $offset : 0;
+        $total = $clock['hour'] * self::MINUTES_PER_HOUR + $clock['minute'] + $shift;
+        $dayShift = (int) floor($total / self::MINUTES_PER_DAY);
+        $inDay = $total - $dayShift * self::MINUTES_PER_DAY;
 
-    /** The message for a time text that could not be read. */
-    public static function failureMessage(string $text, string $expected): string
-    {
-        return self::hasTimeZone($text) ? self::TIME_ZONE_MESSAGE : $expected;
+        return ['hour' => intdiv($inDay, self::MINUTES_PER_HOUR), 'minute' => $inDay % self::MINUTES_PER_HOUR, 'dayShift' => $dayShift];
     }
 }

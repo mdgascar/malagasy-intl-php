@@ -49,12 +49,17 @@ final readonly class MalagasyDate
         if (preg_match(self::ISO_DATE, $text, $match) !== 1) {
             throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date as YYYY-MM-DD.');
         }
+        $written = self::checkedDate((int) $match['year'], (int) $match['month'], (int) $match['day'], ErrorCode::InvalidFormat);
         $time = $match['time'] ?? null;
-        if ($time !== null && TimeText::read($time) === null) {
-            throw new MalagasyIntlException(ErrorCode::InvalidFormat, TimeText::failureMessage($time, 'Expected a date as YYYY-MM-DD, then an optional time.'));
+        if ($time === null) {
+            return $written;
+        }
+        $clock = TimeText::inMadagascar($time);
+        if ($clock === null) {
+            throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date as YYYY-MM-DD, then an optional time with an optional time zone.');
         }
 
-        return self::checkedDate((int) $match['year'], (int) $match['month'], (int) $match['day'], ErrorCode::InvalidFormat);
+        return $written->plusDays($clock['dayShift']);
     }
 
     /**
@@ -175,6 +180,26 @@ final readonly class MalagasyDate
         $pattern = $style->pattern();
 
         return (string) preg_replace_callback(self::PATTERN_TOKEN, static fn(array $token): string => $values[$token[0]], $pattern);
+    }
+
+    /**
+     * The date some days later (or earlier), counted on the calendar of UTC so no local time zone can
+     * move it. A time zone shifts a date by -1, 0 or 1 days.
+     *
+     * Example: `MalagasyDate::fromString('2026-11-23')->plusDays(1)` is 24 November 2026.
+     *
+     * @internal used to read a date written with a time zone; not part of the public API
+     *
+     * @throws MalagasyIntlException with `ErrorCode::OutOfRange` outside years 1–9999
+     */
+    public function plusDays(int $days): self
+    {
+        if ($days === 0) {
+            return $this;
+        }
+        $moved = (new \DateTimeImmutable(\sprintf(self::ISO_TEXT, $this->year, $this->month, $this->day), new \DateTimeZone('UTC')))->modify(\sprintf('%+d day', $days));
+
+        return self::checkedDate((int) $moved->format('Y'), (int) $moved->format('n'), (int) $moved->format('j'), ErrorCode::OutOfRange);
     }
 
     /**

@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 final class MalagasyDateTimeTest extends TestCase
 {
-    private const string EXPECTED = "23 Novambra 2026 amin'ny roa sy telopolo minitra tolakandro";
+    private const string EXPECTED = "23 Novambra 2026 amin'ny roa ora sy telopolo minitra tolakandro";
 
     public function testReadsAPhpDateInItsOwnTimeZone(): void
     {

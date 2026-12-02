@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\DateTime;
 
 use Mdgascar\MalagasyIntl\DateTime\Generated\DateFormats;
+use Mdgascar\MalagasyIntl\DateTime\Internal\TimeText;
 use Mdgascar\MalagasyIntl\ErrorCode;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use Mdgascar\MalagasyIntl\SafeParseResult;
@@ -15,7 +16,7 @@ use Mdgascar\MalagasyIntl\SafeParseResult;
  * Example:
  *
  *     MalagasyDateTime::fromString('2026-11-23T14:30')->spell();
- *     // "23 Novambra 2026 amin'ny roa sy telopolo minitra tolakandro"
+ *     // "23 Novambra 2026 amin'ny roa ora sy telopolo minitra tolakandro"
  */
 final readonly class MalagasyDateTime
 {
@@ -42,7 +43,12 @@ final readonly class MalagasyDateTime
             throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date and a time as YYYY-MM-DDTHH:MM, with optional seconds.');
         }
 
-        return new self(MalagasyDate::fromString($match['date']), MalagasyTime::fromString($match['time']));
+        $clock = TimeText::inMadagascar($match['time']);
+        if ($clock === null) {
+            throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date and a time as YYYY-MM-DDTHH:MM, with optional seconds and time zone.');
+        }
+
+        return new self(MalagasyDate::fromString($match['date'])->plusDays($clock['dayShift']), MalagasyTime::fromParts($clock['hour'], $clock['minute']));
     }
 
     /**
@@ -69,7 +75,7 @@ final readonly class MalagasyDateTime
      * The date in `$style`, then the time in words.
      *
      * Example: `MalagasyDateTime::fromString('2026-11-23T14:30')->spell(DateStyle::Full)` returns
-     * `"Alatsinainy 23 Novambra 2026 amin'ny roa sy telopolo minitra tolakandro"`.
+     * `"Alatsinainy 23 Novambra 2026 amin'ny roa ora sy telopolo minitra tolakandro"`.
      */
     public function spell(DateStyle $style = DateStyle::DEFAULT): string
     {

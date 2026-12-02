@@ -17,8 +17,8 @@ use Mdgascar\MalagasyIntl\SafeParseResult;
  *
  * Example:
  *
- *     MalagasyTime::fromString('14:30')->spell();               // "amin'ny roa sy telopolo minitra tolakandro"
- *     MalagasyTime::parse("amin'ny fito maraina")->hour;        // 7
+ *     MalagasyTime::fromString('14:30')->spell();               // "amin'ny roa ora sy telopolo minitra tolakandro"
+ *     MalagasyTime::parse("amin'ny fito ora maraina")->hour;        // 7
  */
 final readonly class MalagasyTime
 {
@@ -42,9 +42,9 @@ final readonly class MalagasyTime
      */
     public static function fromString(string $text): self
     {
-        $clock = TimeText::read($text);
+        $clock = TimeText::inMadagascar($text);
         if ($clock === null) {
-            throw new MalagasyIntlException(ErrorCode::InvalidFormat, TimeText::failureMessage($text, 'Expected a time as HH:MM, HH:MM:SS or 9h30.'));
+            throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a time as HH:MM, HH:MM:SS or 9h30, optionally with a time zone.');
         }
 
         return new self($clock['hour'], $clock['minute']);
@@ -76,7 +76,7 @@ final readonly class MalagasyTime
      * Reads a time said in Malagasy, as `spell()` says it, in any case and spacing, with or
      * without `amin'ny`.
      *
-     * Example: `MalagasyTime::parse("amin'ny roa sy telopolo minitra tolakandro")->hour` is `14`.
+     * Example: `MalagasyTime::parse("amin'ny roa ora sy telopolo minitra tolakandro")->hour` is `14`.
      *
      * @throws MalagasyIntlException with `ErrorCode::InvalidFormat` for anything else
      */
@@ -117,12 +117,12 @@ final readonly class MalagasyTime
      * The time in Malagasy words: `amin'ny`, the hour on a 12-hour clock, the minutes counted with
      * `minitra`, then the part of the day.
      *
-     * Example: `MalagasyTime::fromString('17:45')->spell()` returns `"amin'ny dimy sy dimy amby efapolo minitra tolakandro"`.
+     * Example: `MalagasyTime::fromString('17:45')->spell()` returns `"amin'ny dimy ora sy dimy amby efapolo minitra tolakandro"`.
      */
     public function spell(): string
     {
         $onTheClock = $this->hour % self::HOURS_ON_THE_CLOCK;
-        $words = [DateFormats::TIME_PREFIX, NumberWords::spell($onTheClock === 0 ? self::HOURS_ON_THE_CLOCK : $onTheClock), self::spellMinutes($this->minute), DateFormats::DAY_PARTS[$this->hour]];
+        $words = [DateFormats::TIME_PREFIX, NumberWords::spell($onTheClock === 0 ? self::HOURS_ON_THE_CLOCK : $onTheClock), DateFormats::TIME_HOUR_WORD, self::spellMinutes($this->minute), DateFormats::DAY_PARTS[$this->hour]];
 
         return implode(' ', array_filter($words, static fn(string $word): bool => $word !== ''));
     }
@@ -140,7 +140,7 @@ final readonly class MalagasyTime
         }
 
         return self::spelledTimes()[self::normaliseText($text)]
-            ?? new MalagasyIntlException(ErrorCode::InvalidFormat, "Expected a time such as amin'ny roa sy telopolo minitra tolakandro.");
+            ?? new MalagasyIntlException(ErrorCode::InvalidFormat, "Expected a time such as amin'ny roa ora sy telopolo minitra tolakandro.");
     }
 
     /** Case, apostrophes and spacing do not change the time, and "amin'ny" may be left out. */
