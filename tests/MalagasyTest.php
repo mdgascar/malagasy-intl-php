@@ -30,6 +30,9 @@ final class MalagasyTest extends TestCase
     private const string DIGITS_AMOUNT = '1500';
     private const string AMOUNT_SYMBOL_FIRST = "Ar\u{00A0}1\u{00A0}500";
     private const string NATIONAL_PHONE = '0341234567';
+    private const string TYPED_AMOUNT_GROUPED = "1\u{00A0}500";
+    private const string TYPED_PHONE = '0341234';
+    private const string TYPED_PHONE_GROUPED = '034 12 34';
     private const string NATIONAL_FORMATTED = '034 12 345 67';
     private const string INTERNATIONAL_FORMATTED = '+261 34 12 345 67';
     private const string DATE_TEXT = '2026-11-23';
@@ -79,6 +82,14 @@ final class MalagasyTest extends TestCase
         self::assertSame(self::AMOUNT_SYMBOL_FIRST, (new Malagasy(ariary: new AriaryFormatSettings(symbolPosition: SymbolPosition::Before)))->money(self::AMOUNT));
         self::assertSame(self::INTERNATIONAL_FORMATTED, (new Malagasy(phoneFormat: PhoneNumberFormat::International))->phone(self::NATIONAL_PHONE));
         self::assertSame(self::NUMERIC_DATE, (new Malagasy(dateStyle: DateStyle::Numeric))->date(self::DATE_TEXT));
+    }
+
+    public function testGroupsFieldsWhileTheUserTypes(): void
+    {
+        $mg = new Malagasy();
+
+        self::assertSame(self::TYPED_PHONE_GROUPED, $mg->phoneInput(self::TYPED_PHONE));
+        self::assertSame(self::TYPED_AMOUNT_GROUPED, $mg->amountInput(self::DIGITS_AMOUNT));
     }
 
     public function testDescribesAnErrorForTheEndUser(): void

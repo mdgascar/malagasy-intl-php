@@ -129,6 +129,26 @@ final readonly class Malagasy
     }
 
     /**
+     * A phone field as the user types it, grouped like a finished number.
+     *
+     * Example: `(new Malagasy())->phoneInput('0341234')` returns `'034 12 34'`.
+     */
+    public function phoneInput(string $text): string
+    {
+        return PhoneNumber::formatInput($text);
+    }
+
+    /**
+     * An amount field as the user types it, grouped with the configured separators.
+     *
+     * Example: `(new Malagasy())->amountInput('1500')` returns `"1\u{00A0}500"`.
+     */
+    public function amountInput(string $text): string
+    {
+        return $this->ariary->formatInput($text);
+    }
+
+    /**
      * A message for the end user of a form.
      *
      * Example: `(new Malagasy())->error(ErrorCode::InvalidFormat, MessageLocale::French)`.

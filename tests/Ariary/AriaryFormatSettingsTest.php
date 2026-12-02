@@ -17,6 +17,8 @@ use PHPUnit\Framework\TestCase;
 
 final class AriaryFormatSettingsTest extends TestCase
 {
+    private const string TYPED_AMOUNT = '1500.5';
+    private const string TYPED_GROUPED = '1,500.5';
     private const int AMOUNT = 1500;
     private const float DECIMAL_AMOUNT = 1500.5;
     private const string ENGLISH_STYLE_TEXT = '1,500.5';
@@ -100,5 +102,12 @@ final class AriaryFormatSettingsTest extends TestCase
         $this->expectException(MalagasyIntlException::class);
 
         new AriaryFormatSettings(Grouping::Comma, SymbolPosition::After, DecimalSeparator::Comma);
+    }
+
+    public function testInputIsGroupedWithTheConfiguredSeparators(): void
+    {
+        $settings = new AriaryFormatSettings(Grouping::Comma, SymbolPosition::After, DecimalSeparator::Dot);
+
+        self::assertSame(self::TYPED_GROUPED, $settings->formatInput(self::TYPED_AMOUNT));
     }
 }

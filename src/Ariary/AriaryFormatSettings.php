@@ -66,6 +66,16 @@ final readonly class AriaryFormatSettings
         return SafeParseResult::attempt(fn(): Ariary => $this->parse($value))->data;
     }
 
+    /**
+     * The text of an amount field as the user types it, grouped with these separators.
+     *
+     * Example: `(new AriaryFormatSettings())->formatInput('Ar 1500,')` returns `"1\u{00A0}500,"`.
+     */
+    public function formatInput(string $text): string
+    {
+        return Ariary::formatInput($text, $this->grouping, $this->decimal);
+    }
+
     private function groupingForReading(): ?Grouping
     {
         return \in_array($this->grouping, [Grouping::Comma, Grouping::None], true) ? $this->grouping : null;
