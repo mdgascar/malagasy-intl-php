@@ -13,9 +13,25 @@ export function errorCodeFile(errors: readonly ErrorDefinition[]): string {
     (error) =>
       `${INDENT}/** ${error.description} */\n${INDENT}case ${constantCase(error.code)} = ${phpString(error.code)};`,
   );
+  const messages = errors
+    .map((error) => `${INDENT.repeat(3)}self::${constantCase(error.code)} => [${Object.entries(error.messages).map(([locale, text]) => `${phpString(locale)} => ${phpString(text)}`).join(", ")}],`)
+    .join("\n");
+  const describe = `${INDENT}/**
+${INDENT} * A message for the end user of a form, in their language.
+${INDENT} *
+${INDENT} * Example: \`ErrorCode::InvalidFormat->describe(MessageLocale::French)\` returns a sentence in French.
+${INDENT} */
+${INDENT}public function describe(MessageLocale $locale = MessageLocale::English): string
+${INDENT}{
+${INDENT.repeat(2)}$messages = match ($this) {
+${messages}
+${INDENT.repeat(2)}};
+
+${INDENT.repeat(2)}return $messages[$locale->value];
+${INDENT}}`;
   return phpFile(
     ROOT_NAMESPACE,
-    `/**\n * Error code shared by every malagasy-intl language port.\n */\nenum ErrorCode: string\n{\n${cases.join("\n\n")}\n}`,
+    `/**\n * Error code shared by every malagasy-intl language port.\n */\nenum ErrorCode: string\n{\n${cases.join("\n\n")}\n\n${describe}\n}`,
   );
 }
 

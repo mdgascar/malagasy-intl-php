@@ -7,6 +7,8 @@ namespace Mdgascar\MalagasyIntl\PhoneNumber;
 use Mdgascar\MalagasyIntl\ErrorCode;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use Mdgascar\MalagasyIntl\PhoneNumber\Generated\NumberingPlan;
+use Mdgascar\MalagasyIntl\PhoneNumber\Internal\NationalNumberGrouper;
+use Mdgascar\MalagasyIntl\PhoneNumber\Internal\PhoneInputFormatter;
 use Mdgascar\MalagasyIntl\SafeParseResult;
 
 /**
@@ -27,7 +29,6 @@ final readonly class PhoneNumber
     private const int MAX_INPUT_LENGTH = 32;
     /** Spaces (including Unicode spaces such as NBSP), dashes, dots and parentheses. */
     private const string SEPARATORS = '/[\s\p{Zs}().-]/u';
-    private const string TRUNK_AFTER_COUNTRY_CODE = '/^(\+261|00261|261)\s*\(0\)/';
     /** A national significant number never starts with the trunk prefix 0 (ITU-T E.164). */
     private const string NATIONAL_NUMBER_DIGITS = '/^[1-9][0-9]*$/';
 
@@ -115,9 +116,16 @@ final readonly class PhoneNumber
     {
         return match ($format) {
             PhoneNumberFormat::E164 => $this->e164,
-            PhoneNumberFormat::International => '+' . NumberingPlan::COUNTRY_CODE . ' ' . self::groupDigits($this->nationalNumber),
-            PhoneNumberFormat::National => NumberingPlan::TRUNK_PREFIX . self::groupDigits($this->nationalNumber),
+            PhoneNumberFormat::International => '+' . NumberingPlan::COUNTRY_CODE . ' ' . NationalNumberGrouper::group($this->nationalNumber),
+            PhoneNumberFormat::National => NumberingPlan::TRUNK_PREFIX . NationalNumberGrouper::group($this->nationalNumber),
         };
+    }
+
+    private static function trunkAfterCountryCode(): string
+    {
+        $code = NumberingPlan::COUNTRY_CODE;
+
+        return "/^(\\+{$code}|00{$code}|{$code})\\s*\\(0\\)/";
     }
 
     private static function parseText(string $input): self|MalagasyIntlException
@@ -169,7 +177,7 @@ final readonly class PhoneNumber
         if ($length > self::MAX_INPUT_LENGTH) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Phone numbers are at most %d characters.', self::MAX_INPUT_LENGTH));
         }
-        $withoutTrunk = (string) preg_replace(self::TRUNK_AFTER_COUNTRY_CODE, '$1', $input);
+        $withoutTrunk = (string) preg_replace(self::trunkAfterCountryCode(), '$1', $input);
         $nationalNumber = self::stripNationalPrefix((string) preg_replace(self::SEPARATORS, '', $withoutTrunk));
         if ($nationalNumber === null || preg_match(self::NATIONAL_NUMBER_DIGITS, $nationalNumber) !== 1) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a Malagasy number such as 034 12 345 67.');
@@ -190,15 +198,14 @@ final readonly class PhoneNumber
         return null;
     }
 
-    private static function groupDigits(string $nationalNumber): string
+    /**
+     * The text of a phone field as the user types it, grouped like `format()` groups it: only digits
+     * and a leading `+` are kept (spec phone-number rule 6). It never checks the number, so it never throws.
+     *
+     * Example: `PhoneNumber::formatInput('0341234')` returns `'034 12 34'`.
+     */
+    public static function formatInput(string $text): string
     {
-        $groups = [];
-        $start = 0;
-        foreach (NumberingPlan::GROUPING as $size) {
-            $groups[] = substr($nationalNumber, $start, $size);
-            $start += $size;
-        }
-
-        return implode(' ', $groups);
+        return PhoneInputFormatter::format($text);
     }
 }

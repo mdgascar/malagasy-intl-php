@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\Ariary;
 
 use Mdgascar\MalagasyIntl\Ariary\Generated\CurrencyFormat;
+use Mdgascar\MalagasyIntl\Ariary\Internal\AmountInputFormatter;
 use Mdgascar\MalagasyIntl\Ariary\Internal\TypedAmountParser;
 use Mdgascar\MalagasyIntl\ErrorCode;
 use Mdgascar\MalagasyIntl\Internal\ExactDecimal;
@@ -205,6 +206,22 @@ final readonly class Ariary
     }
 
     /**
+     * The text of an amount field as the user types it, grouped like `format()` groups it: only
+     * digits and the decimal separator are kept (spec ariary rule 7). It never reads the amount, so
+     * it never throws for the text.
+     *
+     * Example: `Ariary::formatInput('Ar 1500,')` returns `"1\u{00A0}500,"`.
+     *
+     * @throws MalagasyIntlException with `ErrorCode::InvalidType` when `$grouping` and `$decimal` are the same character
+     */
+    public static function formatInput(string $text, Grouping $grouping = Grouping::DEFAULT, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): string
+    {
+        $separators = self::separatorCharacters($grouping, $decimal);
+
+        return AmountInputFormatter::format($text, $separators['grouping'], $separators['decimal']);
+    }
+
+    /**
      * The amount in Malagasy words, followed by `ariary`; decimals follow `faingo`.
      *
      * Example: `Ariary::fromFloat(1500.5)->spell()` returns `'dimanjato sy arivo faingo dimy ariary'`;
@@ -289,6 +306,7 @@ final readonly class Ariary
 
     private static function digitsOfText(string $text): string
     {
+        $text = trim($text);
         $isNegative = str_starts_with($text, self::MINUS);
         $magnitude = $isNegative ? substr($text, \strlen(self::MINUS)) : $text;
         if (\strlen($text) > CurrencyFormat::MAX_TEXT_LENGTH || preg_match(self::DECIMAL_TEXT, $magnitude) !== 1) {

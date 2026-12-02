@@ -10,6 +10,18 @@ use Mdgascar\MalagasyIntl\Ariary\SymbolPosition;
 use Mdgascar\MalagasyIntl\NumberWords\NumberSystem;
 
 /**
+ * An option that does not exist is an error: ValueError, reported as INVALID_TYPE.
+ *
+ * @param array<string, mixed> $options
+ * @param list<string> $known
+ *
+ * @return array<string, mixed>
+ */
+$onlyOptions = static fn(array $options, array $known): array => array_filter(array_keys($options), static fn(int|string $name): bool => !in_array($name, $known, true)) !== []
+    ? throw new ValueError('Unknown option.')
+    : $options;
+
+/**
  * Spec options → PHP enums. Unknown names raise ValueError, which this port reports as
  * INVALID_TYPE (docs/adr/0002).
  */
@@ -28,7 +40,7 @@ $decimal = static fn(array $options): DecimalSeparator => isset($options['decima
  * @return array{Grouping, SymbolPosition, DecimalSeparator}
  */
 $layout = static fn(array $options): array => [
-    $grouping($options) ?? Grouping::DEFAULT,
+    $grouping($onlyOptions($options, ['grouping', 'decimal', 'symbolPosition', 'currencyDisplay'])) ?? Grouping::DEFAULT,
     // @phpstan-ignore argument.type
     SymbolPosition::from($options['symbolPosition'] ?? SymbolPosition::DEFAULT->value),
     $decimal($options),
@@ -81,6 +93,12 @@ return [
         $amount = Ariary::parse($text, ...$reading($options));
 
         return $isText(['as' => $options['as'] ?? 'number']) ? $amount->digits : $amount->amount();
+    },
+    'formatAmountInput' => static function (mixed $text, array $options = []) use ($grouping, $decimal, $onlyOptions): string {
+        $known = $onlyOptions($options, ['grouping', 'decimal']);
+
+        // @phpstan-ignore argument.type
+        return Ariary::formatInput($text, $grouping($known) ?? Grouping::DEFAULT, $decimal($known));
     },
     'spellAriary' => static function (mixed $value, array $options = []) use ($amount): string {
         // @phpstan-ignore argument.type

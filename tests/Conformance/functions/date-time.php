@@ -12,11 +12,13 @@ use Mdgascar\MalagasyIntl\DateTime\NameWidth;
  * Arguments arrive untyped from YAML on purpose: wrong types fail with TypeError and unknown
  * style or width names with ValueError, which this port reports as INVALID_TYPE (docs/adr/0002).
  */
-$toDate = static fn(mixed $date): MalagasyDate => is_array($date)
+$toDate = static fn(mixed $date): MalagasyDate => match (true) {
     // @phpstan-ignore argument.type, argument.type, argument.type
-    ? MalagasyDate::fromParts($date['year'], $date['month'], $date['day'])
+    is_array($date) => MalagasyDate::fromParts($date['year'], $date['month'], $date['day']),
+    is_int($date) => MalagasyDate::fromMilliseconds($date),
     // @phpstan-ignore argument.type
-    : MalagasyDate::fromString($date);
+    default => MalagasyDate::fromString($date),
+};
 
 return [
     'formatDate' => static fn(mixed $date, ?string $style = null): string => $toDate($date)
@@ -37,11 +39,13 @@ return [
 
         return ['year' => $date->year, 'month' => $date->month, 'day' => $date->day];
     },
-    'spellTime' => static fn(mixed $time): string => (is_array($time)
+    'spellTime' => static fn(mixed $time): string => (match (true) {
         // @phpstan-ignore argument.type, argument.type
-        ? MalagasyTime::fromParts($time['hour'], $time['minute'])
+        is_array($time) => MalagasyTime::fromParts($time['hour'], $time['minute']),
+        is_int($time) => MalagasyTime::fromMilliseconds($time),
         // @phpstan-ignore argument.type
-        : MalagasyTime::fromString($time))->spell(),
+        default => MalagasyTime::fromString($time),
+    })->spell(),
     'parseTime' => static function (mixed $text): array {
         // @phpstan-ignore argument.type
         $time = MalagasyTime::parse($text);
@@ -49,16 +53,30 @@ return [
         return ['hour' => $time->hour, 'minute' => $time->minute];
     },
     'spellDateTime' => static function (mixed $value, ?string $style = null): string {
-        $dateTime = is_array($value)
-            ? MalagasyDateTime::fromParts(
+        $dateTime = match (true) {
+            is_array($value) => MalagasyDateTime::fromParts(
                 // @phpstan-ignore argument.type, argument.type, argument.type
                 MalagasyDate::fromParts($value['year'], $value['month'], $value['day']),
                 // @phpstan-ignore argument.type, argument.type
                 MalagasyTime::fromParts($value['hour'], $value['minute']),
-            )
+            ),
+            is_int($value) => MalagasyDateTime::fromMilliseconds($value),
             // @phpstan-ignore argument.type
-            : MalagasyDateTime::fromString($value);
+            default => MalagasyDateTime::fromString($value),
+        };
 
         return $dateTime->spell($style === null ? DateStyle::DEFAULT : DateStyle::from($style));
+    },
+    'parseDateTime' => static function (mixed $text, ?string $style = null): array {
+        // @phpstan-ignore argument.type
+        $dateTime = MalagasyDateTime::parse($text, $style === null ? null : DateStyle::from($style));
+
+        return [
+            'year' => $dateTime->date->year,
+            'month' => $dateTime->date->month,
+            'day' => $dateTime->date->day,
+            'hour' => $dateTime->time->hour,
+            'minute' => $dateTime->time->minute,
+        ];
     },
 ];

@@ -12,10 +12,12 @@ use Mdgascar\MalagasyIntl\NumberWords\NumberWords;
  * option `{system}` is the NumberSystem argument; an unknown system fails with ValueError, also
  * INVALID_TYPE.
  */
-$system = static fn(array $options): NumberSystem => isset($options['system'])
+$system = static fn(array $options): NumberSystem => array_diff(array_keys($options), ['system']) !== []
+    ? throw new ValueError('Unknown option.')
+    : (isset($options['system'])
     // @phpstan-ignore argument.type
     ? NumberSystem::from($options['system'])
-    : NumberSystem::Standard;
+    : NumberSystem::Standard);
 
 /** The spec option `{as}` picks the exact digits (`text`) or the value (`number`, the default). */
 $asResult = static function (ExactNumber $number, array $options): int|float|string {
@@ -35,6 +37,7 @@ return [
     'spell' => static fn(mixed $value, array $options = []): string => NumberWords::spell($value, $system($options)),
     // @phpstan-ignore argument.type
     'spellOrdinal' => static fn(mixed $value, array $options = []): string => NumberWords::spellOrdinal($value, $system($options)),
+    'parseOrdinal' => static fn(mixed $text, array $options = []): int|float|string => $asResult(NumberWords::parseOrdinal($text), $options), // @phpstan-ignore argument.type
     // @phpstan-ignore argument.type
     'parseWords' => static fn(mixed $text, array $options = []): int|float|string => $asResult(NumberWords::parse($text), $options),
 ];

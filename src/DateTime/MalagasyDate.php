@@ -6,6 +6,7 @@ namespace Mdgascar\MalagasyIntl\DateTime;
 
 use Mdgascar\MalagasyIntl\DateTime\Generated\DateFormats;
 use Mdgascar\MalagasyIntl\DateTime\Internal\DateStyleMatcher;
+use Mdgascar\MalagasyIntl\DateTime\Internal\EpochMilliseconds;
 use Mdgascar\MalagasyIntl\DateTime\Internal\TimeText;
 use Mdgascar\MalagasyIntl\ErrorCode;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
@@ -46,7 +47,7 @@ final readonly class MalagasyDate
      */
     public static function fromString(string $text): self
     {
-        if (preg_match(self::ISO_DATE, $text, $match) !== 1) {
+        if (preg_match(self::ISO_DATE, trim($text), $match) !== 1) {
             throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date as YYYY-MM-DD.');
         }
         $written = self::checkedDate((int) $match['year'], (int) $match['month'], (int) $match['day'], ErrorCode::InvalidFormat);
@@ -131,6 +132,18 @@ final readonly class MalagasyDate
     public static function fromDateTime(\DateTimeInterface $date): self
     {
         return self::fromParts((int) $date->format('Y'), (int) $date->format('n'), (int) $date->format('j'));
+    }
+
+    /**
+     * The date in Madagascar of a Unix time in milliseconds, such as `Date.now()` in JavaScript.
+     *
+     * Example: `MalagasyDate::fromMilliseconds(1764000000000)->day` is `24`.
+     *
+     * @throws MalagasyIntlException with `ErrorCode::InvalidType` outside 2001 to 2200 (spec date-time rule 11)
+     */
+    public static function fromMilliseconds(int $milliseconds): self
+    {
+        return self::fromDateTime(EpochMilliseconds::inMadagascar($milliseconds));
     }
 
     /**

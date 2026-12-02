@@ -10,6 +10,8 @@ use Mdgascar\MalagasyIntl\Internal\ExactDecimal;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use Mdgascar\MalagasyIntl\NumberWords\Generated\WordTables;
 use Mdgascar\MalagasyIntl\NumberWords\Internal\CardinalSpeller;
+use Mdgascar\MalagasyIntl\NumberWords\Internal\OrdinalParser;
+use Mdgascar\MalagasyIntl\NumberWords\Internal\WordsNormaliser;
 use Mdgascar\MalagasyIntl\NumberWords\Internal\WordsToNumberParser;
 use Mdgascar\MalagasyIntl\SafeParseResult;
 
@@ -24,10 +26,6 @@ final class NumberWords
     /** Rule 13: ASCII digits, then optionally a point and more digits. Nothing else. */
     private const string DECIMAL_TEXT = '/^(?<whole>[0-9]+)(?:\.(?<decimals>[0-9]+))?$/D';
     private const string DIGIT_TEXT = '/^[0-9]+$/D';
-    private const string SPACES = '/[\s\p{Zs}]+/u';
-    private const string APOSTROPHES = "/[\u{2018}\u{2019}\u{02BC}`\u{00B4}]/u";
-    /** Older spellings of "ambin'ny" (dictionary: "ambin' ny"; Assimil: "amby ny"). */
-    private const string SPLIT_AMBINNY = "/\\bambin' ny\\b|\\bamby ny\\b/u";
 
     /**
      * Spells a number in Malagasy words, smallest part first, with `faingo` before the decimals.
@@ -67,6 +65,7 @@ final class NumberWords
 
     private static function spellText(string $text, NumberSystem $system): string
     {
+        $text = trim($text);
         if (\strlen($text) > WordTables::MAX_TEXT_LENGTH || preg_match(self::DECIMAL_TEXT, $text, $match) !== 1) {
             throw new MalagasyIntlException(
                 ErrorCode::InvalidFormat,
@@ -119,16 +118,7 @@ final class NumberWords
      */
     public static function spellOrdinal(int|string $number, NumberSystem $system = NumberSystem::Standard): string
     {
-        if (\is_string($number) && (\strlen($number) > WordTables::MAX_TEXT_LENGTH || preg_match(self::DIGIT_TEXT, $number) !== 1)) {
-            throw new MalagasyIntlException(
-                ErrorCode::InvalidFormat,
-                \sprintf('spellOrdinal reads whole digits, at most %d characters.', WordTables::MAX_TEXT_LENGTH),
-            );
-        }
-        $digits = ltrim((string) $number, self::ZERO_DIGIT);
-        if ($digits === '' || $digits[0] === '-') {
-            throw new MalagasyIntlException(ErrorCode::OutOfRange, 'Ordinals start at 1 (voalohany).');
-        }
+        $digits = self::ordinalDigits($number);
         if ($digits === self::ONE) {
             return WordTables::ORDINAL_FIRST;
         }
@@ -136,6 +126,67 @@ final class NumberWords
         $prefix = \in_array($cardinal[0], WordTables::VOWELS, true) ? WordTables::ORDINAL_PREFIX_BEFORE_VOWEL : WordTables::ORDINAL_PREFIX;
 
         return $prefix . $cardinal;
+    }
+
+    private static function ordinalDigits(int|string $number): string
+    {
+        $text = \is_string($number) ? trim($number) : (string) $number;
+        if (\is_string($number) && (\strlen($text) > WordTables::MAX_TEXT_LENGTH || preg_match(self::DIGIT_TEXT, $text) !== 1)) {
+            throw new MalagasyIntlException(
+                ErrorCode::InvalidFormat,
+                \sprintf('spellOrdinal reads whole digits, at most %d characters.', WordTables::MAX_TEXT_LENGTH),
+            );
+        }
+        $digits = ltrim($text, self::ZERO_DIGIT);
+        if ($digits === '' || $digits[0] === '-') {
+            throw new MalagasyIntlException(ErrorCode::OutOfRange, 'Ordinals start at 1 (voalohany).');
+        }
+
+        return $digits;
+    }
+
+    /**
+     * Reads an ordinal back into the whole number that `spellOrdinal()` writes as these words, in
+     * either system (spec number-words rule 16).
+     *
+     * Example: `NumberWords::parseOrdinal('fahatelo')->value()` returns `3`.
+     *
+     * @throws MalagasyIntlException with `ErrorCode::InvalidFormat` for words `spellOrdinal()` does not write
+     */
+    public static function parseOrdinal(string $text): ExactNumber
+    {
+        $digits = (new OrdinalParser(self::tryParse(...), self::spellOrdinal(...)))->digitsOf($text);
+        if ($digits === null) {
+            throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected an ordinal such as fahatelo, as spellOrdinal() writes it.');
+        }
+
+        return ExactNumber::fromDigits($digits);
+    }
+
+    /**
+     * Like `parseOrdinal()`, but never throws.
+     *
+     * Example: `NumberWords::safeParseOrdinal('telo')->success` is `false`.
+     *
+     * @return SafeParseResult<ExactNumber>
+     */
+    public static function safeParseOrdinal(mixed $text): SafeParseResult
+    {
+        if (!\is_string($text)) {
+            return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the ordinal as a string.'));
+        }
+
+        return SafeParseResult::attempt(static fn(): ExactNumber => self::parseOrdinal($text));
+    }
+
+    /**
+     * Like `parseOrdinal()`, but returns `null` instead of throwing.
+     *
+     * Example: `NumberWords::tryParseOrdinal('telo')` returns `null`.
+     */
+    public static function tryParseOrdinal(mixed $text): ?ExactNumber
+    {
+        return self::safeParseOrdinal($text)->data;
     }
 
     /**
@@ -187,7 +238,7 @@ final class NumberWords
         if (\strlen($text) > WordTables::MAX_WORDS_LENGTH) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Words are at most %d characters.', WordTables::MAX_WORDS_LENGTH));
         }
-        $words = self::normaliseWords($text);
+        $words = WordsNormaliser::normalise($text);
         $readings = self::keepSpelledReadings($words);
 
         if ($readings === []) {
@@ -212,15 +263,6 @@ final class NumberWords
         }
 
         return true;
-    }
-
-    /** Case, apostrophes, spacing and older spellings do not change the number. */
-    private static function normaliseWords(string $text): string
-    {
-        $words = mb_strtolower(trim((string) preg_replace(self::SPACES, ' ', $text)));
-        $words = (string) preg_replace(self::APOSTROPHES, "'", $words);
-
-        return (string) preg_replace(self::SPLIT_AMBINNY, WordTables::JOINER_UNITS_BEFORE_TEN, $words);
     }
 
     /**

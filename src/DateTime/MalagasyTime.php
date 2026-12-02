@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\DateTime;
 
 use Mdgascar\MalagasyIntl\DateTime\Generated\DateFormats;
+use Mdgascar\MalagasyIntl\DateTime\Internal\EpochMilliseconds;
 use Mdgascar\MalagasyIntl\DateTime\Internal\SpelledTimeIndex;
 use Mdgascar\MalagasyIntl\DateTime\Internal\TimeText;
 use Mdgascar\MalagasyIntl\ErrorCode;
@@ -42,12 +43,24 @@ final readonly class MalagasyTime
      */
     public static function fromString(string $text): self
     {
-        $clock = TimeText::inMadagascar($text);
+        $clock = TimeText::inMadagascar(trim($text));
         if ($clock === null) {
             throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a time as HH:MM, HH:MM:SS or 9h30, optionally with a time zone.');
         }
 
         return new self($clock['hour'], $clock['minute']);
+    }
+
+    /**
+     * The time in Madagascar of a Unix time in milliseconds, such as `Date.now()` in JavaScript.
+     *
+     * Example: `MalagasyTime::fromMilliseconds(1764000000000)->hour` is `19`.
+     *
+     * @throws MalagasyIntlException with `ErrorCode::InvalidType` outside 2001 to 2200 (spec date-time rule 11)
+     */
+    public static function fromMilliseconds(int $milliseconds): self
+    {
+        return self::fromDateTime(EpochMilliseconds::inMadagascar($milliseconds));
     }
 
     /**
