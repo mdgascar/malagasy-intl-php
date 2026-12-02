@@ -38,14 +38,16 @@ change (`2026-11-23T22:30:00Z` is 24 November, 01:30). `PhoneNumber::parse()` no
 
 Also new in 0.17.0:
 
-| Call                                                                     | Before           | Now                                                      |
-| ------------------------------------------------------------------------ | ---------------- | -------------------------------------------------------- |
-| `MalagasyDate::fromMilliseconds(1764000000000)` (and Time, DateTime)     | not available    | Unix milliseconds read in Madagascar time (2001 to 2200) |
-| `MalagasyDate::fromString(' 2026-11-23 ')`, `NumberWords::spell(' 1 ')`  | `INVALID_FORMAT` | spaces around the text are ignored                       |
-| `NumberWords::parseOrdinal('fahatelo')`                                  | not available    | `3` (with `safeParseOrdinal` and `tryParseOrdinal`)      |
-| `MalagasyDateTime::parse("23 Novambra 2026 amin'ny roa ora tolakandro")` | not available    | the date and the time (with `safeParse` and `tryParse`)  |
-| `Ariary::formatInput('1500,')`, `PhoneNumber::formatInput('0341')`       | not available    | text grouped while the user types                        |
-| `ErrorCode::InvalidFormat->describe(MessageLocale::French)`              | not available    | a message for the end user                               |
+| Call                                                                     | Before                    | Now                                                           |
+| ------------------------------------------------------------------------ | ------------------------- | ------------------------------------------------------------- |
+| `MalagasyDate::fromMilliseconds(1764000000000)` (and Time, DateTime)     | not available             | Unix milliseconds read in Madagascar time (2001 to 2200)      |
+| `MalagasyDate::fromString(' 2026-11-23 ')`, `NumberWords::spell(' 1 ')`  | `INVALID_FORMAT`          | spaces around the text are ignored                            |
+| `NumberWords::parseOrdinal('fahatelo')`                                  | not available             | `3` (with `safeParseOrdinal` and `tryParseOrdinal`)           |
+| `MalagasyDateTime::parse("23 Novambra 2026 amin'ny roa ora tolakandro")` | not available             | the date and the time (with `safeParse` and `tryParse`)       |
+| `Ariary::formatInput('1500,')`, `PhoneNumber::formatInput('0341')`       | not available             | text grouped while the user types                             |
+| `ErrorCode::InvalidFormat->describe(MessageLocale::French)`              | not available             | a message for the end user                                    |
+| `new AriaryFormatSettings(...)->parse($value)` and `->format($amount)`   | in each framework adapter | one settings class in the core, shared by Laravel and Symfony |
+| `AllowedSign::Any->accepts($amount)`                                     | in each framework adapter | one enum in the core                                          |
 
 ## 0.16.0
 

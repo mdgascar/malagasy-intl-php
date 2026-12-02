@@ -27,7 +27,6 @@ use Mdgascar\MalagasyIntl\SafeParseResult;
 final readonly class PhoneNumber
 {
     /** Bounded so a parser that reads user input never scans unbounded text. */
-    private const int MAX_INPUT_LENGTH = 32;
     /** Spaces (including Unicode spaces such as NBSP), dashes, dots and parentheses. */
     private const string SEPARATORS = '/[\s\p{Zs}().-]/u';
     /** A national significant number never starts with the trunk prefix 0 (ITU-T E.164). */
@@ -201,7 +200,7 @@ final readonly class PhoneNumber
             return new MalagasyIntlException(ErrorCode::InvalidFormat, self::NOT_UTF8);
         }
 
-        return $length > self::MAX_INPUT_LENGTH ? new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf(self::TOO_LONG, self::MAX_INPUT_LENGTH)) : null;
+        return $length > NumberingPlan::MAX_INPUT_LENGTH ? new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf(self::TOO_LONG, NumberingPlan::MAX_INPUT_LENGTH)) : null;
     }
 
     private static function stripNationalPrefix(string $compact): ?string

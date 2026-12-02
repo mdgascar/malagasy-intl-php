@@ -21,6 +21,8 @@ final class NumberingPlan
 
     public const int NATIONAL_NUMBER_LENGTH = 9;
 
+    public const int MAX_INPUT_LENGTH = 32;
+
     /** @var list<int> */
     public const array GROUPING = [
         2,
