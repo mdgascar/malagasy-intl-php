@@ -49,6 +49,7 @@ Also new in 0.17.0:
 | `(new Malagasy(phoneFormat: PhoneNumberFormat::International))->phone($text)` | not available             | every writer with the app's settings built in: `words`, `ordinal`, `money`, `phone`, `date`, `time`, `dateTime`, `phoneInput`, `amountInput`, `error` |
 | `new AriaryFormatSettings(...)->parse($value)` and `->format($amount)`        | in each framework adapter | one settings class in the core, shared by Laravel and Symfony                                                                                         |
 | `AllowedSign::Any->accepts($amount)`                                          | in each framework adapter | one enum in the core                                                                                                                                  |
+| `ReadableText::Date->isReadable($value)`                                      | in each framework adapter | one enum for the kinds of text the adapters validate: `Words`, `Ordinal`, `Date`, `Time`, `DateTime`                                                  |
 
 ## 0.16.0
 
