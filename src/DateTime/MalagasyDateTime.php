@@ -7,7 +7,9 @@ namespace Mdgascar\MalagasyIntl\DateTime;
 use Mdgascar\MalagasyIntl\DateTime\Generated\DateFormats;
 use Mdgascar\MalagasyIntl\DateTime\Internal\EpochMilliseconds;
 use Mdgascar\MalagasyIntl\DateTime\Internal\TimeText;
+use Mdgascar\MalagasyIntl\DateTime\Internal\UtcCalendar;
 use Mdgascar\MalagasyIntl\ErrorCode;
+use Mdgascar\MalagasyIntl\Internal\Outcome;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use Mdgascar\MalagasyIntl\SafeParseResult;
 
@@ -50,7 +52,10 @@ final readonly class MalagasyDateTime
             throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date and a time as YYYY-MM-DDTHH:MM, with optional seconds and time zone.');
         }
 
-        return new self(MalagasyDate::fromString($match['date'])->plusDays($clock['dayShift']), MalagasyTime::fromParts($clock['hour'], $clock['minute']));
+        $written = MalagasyDate::fromString($match['date']);
+        $date = MalagasyDate::fromDateTime(UtcCalendar::shift($written->year, $written->month, $written->day, $clock['dayShift']));
+
+        return new self($date, MalagasyTime::fromParts($clock['hour'], $clock['minute']));
     }
 
     /**
@@ -114,7 +119,7 @@ final readonly class MalagasyDateTime
     public static function safeParse(mixed $text, ?DateStyle $style = null): SafeParseResult
     {
         if (!\is_string($text)) {
-            return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the date and time as a string.'));
+            return SafeParseResult::failure(Outcome::notAString('date and time'));
         }
 
         return SafeParseResult::attempt(static fn(): self => self::parse($text, $style));

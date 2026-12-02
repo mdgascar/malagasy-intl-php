@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mdgascar\MalagasyIntl\PhoneNumber\Internal;
 
+use Mdgascar\MalagasyIntl\Internal\DigitText;
 use Mdgascar\MalagasyIntl\PhoneNumber\Generated\NumberingPlan;
 
 /**
@@ -13,7 +14,6 @@ use Mdgascar\MalagasyIntl\PhoneNumber\Generated\NumberingPlan;
  */
 final class PhoneInputFormatter
 {
-    private const string NOT_A_DIGIT = '/[^0-9]/';
     private const string INTERNATIONAL_MARK = '+';
     private const string SPACE = ' ';
 
@@ -22,7 +22,7 @@ final class PhoneInputFormatter
      */
     public static function format(string $text): string
     {
-        $digits = (string) preg_replace(self::NOT_A_DIGIT, '', $text);
+        $digits = DigitText::only($text);
         $isInternational = str_starts_with(ltrim($text), self::INTERNATIONAL_MARK);
         if ($isInternational && str_starts_with($digits, NumberingPlan::COUNTRY_CODE)) {
             return self::withCountryCode(substr($digits, \strlen(NumberingPlan::COUNTRY_CODE)));

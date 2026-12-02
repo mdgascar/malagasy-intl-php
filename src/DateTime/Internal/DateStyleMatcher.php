@@ -16,7 +16,7 @@ use Mdgascar\MalagasyIntl\DateTime\Generated\DateFormats;
  */
 final class DateStyleMatcher
 {
-    private const string PATTERN_TOKEN = '/EEEE|MMMM|MMM|MM|dd|d|y|\s+|[^\sEMdy]+/';
+    private const string PATTERN_PART = '/' . PatternToken::ALTERNATION . '|\s+|[^\sEMdy]+/';
     private const string DAY_OR_MONTH = '([0-9]{1,2})';
     private const string YEAR = '([0-9]{1,4})';
     private const string ANY_SPACE = '[\s\p{Zs}]+';
@@ -53,65 +53,74 @@ final class DateStyleMatcher
     }
 
     /**
-     * @return array{string, list<string>} the pattern, and the letters in capture order
+     * @return array{string, list<PatternToken>} the pattern, and the letters in capture order
      */
     private static function compilePattern(string $stylePattern): array
     {
-        preg_match_all(self::PATTERN_TOKEN, $stylePattern, $parts);
+        preg_match_all(self::PATTERN_PART, $stylePattern, $parts);
         $tokens = [];
         $source = '';
         foreach ($parts[0] as $part) {
-            $capture = self::capturePattern($part);
-            if ($capture === null) {
-                $source .= match (true) {
-                    preg_match(self::WHITESPACE, $part) === 1 => self::ANY_SPACE,
-                    $part === self::SLASH => self::NUMERIC_SEPARATOR,
-                    default => preg_quote($part, '/'),
-                };
-            } else {
-                $tokens[] = $part;
-                $source .= $capture;
+            $token = PatternToken::tryFrom($part);
+            if ($token === null) {
+                $source .= self::literalPattern($part);
+                continue;
             }
+            $tokens[] = $token;
+            $source .= self::capturePattern($token);
         }
 
         return ['/^' . $source . '$/iu', $tokens];
     }
 
-    private static function capturePattern(string $token): ?string
+    private static function literalPattern(string $part): string
     {
-        return match ($token) {
-            'EEEE' => self::namesAlternation(DateFormats::WEEKDAY_NAMES),
-            'MMMM' => self::namesAlternation(DateFormats::MONTH_NAMES),
-            'MMM' => self::namesAlternation(DateFormats::MONTH_ABBREVIATIONS),
-            'MM', 'dd', 'd' => self::DAY_OR_MONTH,
-            'y' => self::YEAR,
-            default => null,
+        return match (true) {
+            preg_match(self::WHITESPACE, $part) === 1 => self::ANY_SPACE,
+            $part === self::SLASH => self::NUMERIC_SEPARATOR,
+            default => preg_quote($part, '/'),
         };
     }
 
-    private static function fieldOfToken(string $token): string
+    private static function capturePattern(PatternToken $token): string
     {
         return match ($token) {
-            'EEEE' => self::FIELD_WEEKDAY,
-            'MMMM', 'MMM', 'MM' => self::FIELD_MONTH,
-            'dd', 'd' => self::FIELD_DAY,
-            default => self::FIELD_YEAR,
+            PatternToken::WeekdayName, PatternToken::MonthName, PatternToken::MonthAbbreviation => self::namesAlternation(self::namesOf($token)),
+            PatternToken::MonthTwoDigits, PatternToken::DayTwoDigits, PatternToken::Day => self::DAY_OR_MONTH,
+            PatternToken::Year => self::YEAR,
+        };
+    }
+
+    private static function fieldOfToken(PatternToken $token): string
+    {
+        return match ($token) {
+            PatternToken::WeekdayName => self::FIELD_WEEKDAY,
+            PatternToken::MonthName, PatternToken::MonthAbbreviation, PatternToken::MonthTwoDigits => self::FIELD_MONTH,
+            PatternToken::DayTwoDigits, PatternToken::Day => self::FIELD_DAY,
+            PatternToken::Year => self::FIELD_YEAR,
+        };
+    }
+
+    /**
+     * @return list<string> the names a letter of names stands for, index 0 is ''
+     */
+    private static function namesOf(PatternToken $token): array
+    {
+        return match ($token) {
+            PatternToken::WeekdayName => DateFormats::WEEKDAY_NAMES,
+            PatternToken::MonthName => DateFormats::MONTH_NAMES,
+            default => DateFormats::MONTH_ABBREVIATIONS,
         };
     }
 
     /** The number a capture stands for: a name's index, or the digits. */
-    private static function tokenValue(string $token, string $text): int
+    private static function tokenValue(PatternToken $token, string $text): int
     {
-        $names = match ($token) {
-            'EEEE' => DateFormats::WEEKDAY_NAMES,
-            'MMMM' => DateFormats::MONTH_NAMES,
-            'MMM' => DateFormats::MONTH_ABBREVIATIONS,
-            default => null,
-        };
-        if ($names === null) {
+        $isName = $token === PatternToken::WeekdayName || $token === PatternToken::MonthName || $token === PatternToken::MonthAbbreviation;
+        if (!$isName) {
             return (int) $text;
         }
-        $index = array_search(mb_strtolower($text), array_map(mb_strtolower(...), $names), true);
+        $index = array_search(mb_strtolower($text), array_map(mb_strtolower(...), self::namesOf($token)), true);
 
         return \is_int($index) ? $index : 0;
     }

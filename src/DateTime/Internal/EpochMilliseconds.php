@@ -17,6 +17,7 @@ final class EpochMilliseconds
 {
     private const int MILLISECONDS_PER_SECOND = 1000;
     private const string UNIX_SECONDS_PREFIX = '@';
+    private const string OUT_OF_WINDOW = 'A whole number is read as Unix milliseconds only from %d to %d; seconds are not guessed.';
     private const string MINUTES_MODIFIER = '%+d minutes';
 
     /**
@@ -31,7 +32,7 @@ final class EpochMilliseconds
         if ($milliseconds < DateFormats::EPOCH_MIN_MILLISECONDS || $milliseconds > DateFormats::EPOCH_MAX_MILLISECONDS) {
             throw new MalagasyIntlException(
                 ErrorCode::InvalidType,
-                \sprintf('A whole number is read as Unix milliseconds only from %d to %d; seconds are not guessed.', DateFormats::EPOCH_MIN_MILLISECONDS, DateFormats::EPOCH_MAX_MILLISECONDS),
+                \sprintf(self::OUT_OF_WINDOW, DateFormats::EPOCH_MIN_MILLISECONDS, DateFormats::EPOCH_MAX_MILLISECONDS),
             );
         }
 

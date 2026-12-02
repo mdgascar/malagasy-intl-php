@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\PhoneNumber;
 
 use Mdgascar\MalagasyIntl\ErrorCode;
+use Mdgascar\MalagasyIntl\Internal\Outcome;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use Mdgascar\MalagasyIntl\PhoneNumber\Generated\NumberingPlan;
 use Mdgascar\MalagasyIntl\PhoneNumber\Internal\NationalNumberGrouper;
@@ -32,6 +33,24 @@ final readonly class PhoneNumber
     /** A national significant number never starts with the trunk prefix 0 (ITU-T E.164). */
     private const string NATIONAL_NUMBER_DIGITS = '/^[1-9][0-9]*$/';
 
+    private const string CHARACTER = '/./su';
+    private const string KEEP_COUNTRY_CODE = '$1';
+    /** The trunk zero in brackets after the country code: `+261 (0)34 ...`. */
+    private const string TRUNK_AFTER_COUNTRY_CODE = '/^(\+' . NumberingPlan::COUNTRY_CODE . '|00' . NumberingPlan::COUNTRY_CODE . '|' . NumberingPlan::COUNTRY_CODE . ')\s*\(0\)/';
+    /** Longest first: what may stand before the nine digits of a national number. */
+    private const array NATIONAL_PREFIXES = [
+        '+' . NumberingPlan::COUNTRY_CODE,
+        NumberingPlan::INTERNATIONAL_PREFIX . NumberingPlan::COUNTRY_CODE,
+        NumberingPlan::COUNTRY_CODE,
+        NumberingPlan::TRUNK_PREFIX,
+        '',
+    ];
+    private const string NOT_TEXT_OR_DIGITS = 'Expected the phone number as a string, or a whole number of digits.';
+    private const string NOT_UTF8 = 'Phone numbers must be valid UTF-8 text.';
+    private const string TOO_LONG = 'Phone numbers are at most %d characters.';
+    private const string NOT_A_NUMBER = 'Expected a Malagasy number such as 034 12 345 67.';
+    private const string UNASSIGNED_PREFIX = 'The prefix is not assigned to a Malagasy operator.';
+
     public string $e164;
     public ?PhoneArea $area;
 
@@ -54,15 +73,7 @@ final readonly class PhoneNumber
      */
     public static function parse(int|string $input): self
     {
-        $text = self::textOf($input);
-        $result = $text === null
-            ? new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the phone number as a string, or a whole number of digits.')
-            : self::parseText($text);
-        if ($result instanceof MalagasyIntlException) {
-            throw $result;
-        }
-
-        return $result;
+        return Outcome::orThrow(self::readInput($input));
     }
 
     /**
@@ -85,25 +96,17 @@ final readonly class PhoneNumber
      */
     public static function safeParse(mixed $input): SafeParseResult
     {
-        $text = self::textOf($input);
-        if ($text === null) {
-            return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the phone number as a string, or a whole number of digits.'));
-        }
-        $result = self::parseText($text);
-
-        return $result instanceof self ? SafeParseResult::success($result) : SafeParseResult::failure($result);
+        return Outcome::toResult(self::readInput($input));
     }
 
     /**
-     * Tells whether the input is a valid Malagasy mobile number. Never throws.
+     * Tells whether the input is a valid Malagasy mobile or fixed number. Never throws.
      *
      * Example: `PhoneNumber::isValid('034 12 345 67')` returns `true`.
      */
     public static function isValid(mixed $input): bool
     {
-        $text = self::textOf($input);
-
-        return $text !== null && self::parseText($text) instanceof self;
+        return self::readInput($input) instanceof self;
     }
 
     /**
@@ -121,11 +124,11 @@ final readonly class PhoneNumber
         };
     }
 
-    private static function trunkAfterCountryCode(): string
+    private static function readInput(mixed $input): self|MalagasyIntlException
     {
-        $code = NumberingPlan::COUNTRY_CODE;
+        $text = self::textOf($input);
 
-        return "/^(\\+{$code}|00{$code}|{$code})\\s*\\(0\\)/";
+        return $text === null ? new MalagasyIntlException(ErrorCode::InvalidType, self::NOT_TEXT_OR_DIGITS) : self::parseText($text);
     }
 
     private static function parseText(string $input): self|MalagasyIntlException
@@ -134,16 +137,24 @@ final readonly class PhoneNumber
         if ($nationalNumber instanceof MalagasyIntlException) {
             return $nationalNumber;
         }
+        $operator = self::operatorOf($nationalNumber);
+        if ($operator === null) {
+            return new MalagasyIntlException(ErrorCode::UnknownOperator, self::UNASSIGNED_PREFIX);
+        }
+        $prefix = substr($nationalNumber, 0, NumberingPlan::OPERATOR_PREFIX_LENGTH);
+        $type = \in_array($prefix, NumberingPlan::FIXED_PREFIXES, true) ? PhoneLineType::Fixed : PhoneLineType::Mobile;
+
+        return new self($nationalNumber, $operator, $type);
+    }
+
+    private static function operatorOf(string $nationalNumber): ?Operator
+    {
         $prefix = substr($nationalNumber, 0, NumberingPlan::OPERATOR_PREFIX_LENGTH);
         $operatorId = NumberingPlan::OPERATOR_BY_PREFIX[$prefix] ?? null;
         $isUnassignedZone = $prefix === NumberingPlan::FIXED_ZONE_PREFIX
             && !\in_array($nationalNumber[NumberingPlan::OPERATOR_PREFIX_LENGTH], NumberingPlan::FIXED_ZONE_DIGITS, true);
-        if ($operatorId === null || $isUnassignedZone) {
-            return new MalagasyIntlException(ErrorCode::UnknownOperator, 'The prefix is not assigned to a Malagasy operator.');
-        }
-        $type = \in_array($prefix, NumberingPlan::FIXED_PREFIXES, true) ? PhoneLineType::Fixed : PhoneLineType::Mobile;
 
-        return new self($nationalNumber, Operator::from($operatorId), $type);
+        return $operatorId === null || $isUnassignedZone ? null : Operator::from($operatorId);
     }
 
     /** The town of a geographic number, as the plan lists it; the longest prefix comes first. */
@@ -170,26 +181,32 @@ final readonly class PhoneNumber
 
     private static function readNationalNumber(string $input): string|MalagasyIntlException
     {
-        $length = preg_match_all('/./su', $input);
-        if ($length === false) {
-            return new MalagasyIntlException(ErrorCode::InvalidFormat, 'Phone numbers must be valid UTF-8 text.');
+        $lengthError = self::lengthError($input);
+        if ($lengthError !== null) {
+            return $lengthError;
         }
-        if ($length > self::MAX_INPUT_LENGTH) {
-            return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Phone numbers are at most %d characters.', self::MAX_INPUT_LENGTH));
-        }
-        $withoutTrunk = (string) preg_replace(self::trunkAfterCountryCode(), '$1', $input);
+        $withoutTrunk = (string) preg_replace(self::TRUNK_AFTER_COUNTRY_CODE, self::KEEP_COUNTRY_CODE, $input);
         $nationalNumber = self::stripNationalPrefix((string) preg_replace(self::SEPARATORS, '', $withoutTrunk));
         if ($nationalNumber === null || preg_match(self::NATIONAL_NUMBER_DIGITS, $nationalNumber) !== 1) {
-            return new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a Malagasy number such as 034 12 345 67.');
+            return new MalagasyIntlException(ErrorCode::InvalidFormat, self::NOT_A_NUMBER);
         }
 
         return $nationalNumber;
     }
 
+    private static function lengthError(string $input): ?MalagasyIntlException
+    {
+        $length = preg_match_all(self::CHARACTER, $input);
+        if ($length === false) {
+            return new MalagasyIntlException(ErrorCode::InvalidFormat, self::NOT_UTF8);
+        }
+
+        return $length > self::MAX_INPUT_LENGTH ? new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf(self::TOO_LONG, self::MAX_INPUT_LENGTH)) : null;
+    }
+
     private static function stripNationalPrefix(string $compact): ?string
     {
-        $prefixes = ['+' . NumberingPlan::COUNTRY_CODE, NumberingPlan::INTERNATIONAL_PREFIX . NumberingPlan::COUNTRY_CODE, NumberingPlan::COUNTRY_CODE, NumberingPlan::TRUNK_PREFIX, ''];
-        foreach ($prefixes as $prefix) {
+        foreach (self::NATIONAL_PREFIXES as $prefix) {
             if (str_starts_with($compact, $prefix) && \strlen($compact) === \strlen($prefix) + NumberingPlan::NATIONAL_NUMBER_LENGTH) {
                 return substr($compact, \strlen($prefix));
             }

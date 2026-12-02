@@ -5,19 +5,20 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\Tests\NumberWords;
 
 use Mdgascar\MalagasyIntl\ErrorCode;
-use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use Mdgascar\MalagasyIntl\NumberWords\NumberSystem;
 use Mdgascar\MalagasyIntl\NumberWords\NumberWords;
+use Mdgascar\MalagasyIntl\Tests\Support\Randomness;
+use Mdgascar\MalagasyIntl\Tests\Support\ThrownErrorCode;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class NumberWordsTest extends TestCase
 {
-    private const int RANDOM_SEED = 2026;
     private const int FUZZ_RUNS = 2000;
     private const string WORDS_ONLY = "/^[a-z' ]+$/";
     private const string BROKEN_JOIN = '/ {2}|\b(sy|amby|faingo) \1\b|^ | $/';
     private const string DECIMAL_SEPARATOR = 'faingo';
+    private const int NEGATIVE_INT = -1;
     private const float NEGATIVE_DECIMAL = -0.5;
     /** Largest integer a float holds exactly (JavaScript's Number.MAX_SAFE_INTEGER). */
     private const int MAX_EXACT_FLOAT_INTEGER = 9_007_199_254_740_991;
@@ -39,7 +40,7 @@ final class NumberWordsTest extends TestCase
 
     public function testReturnsWordsForRandomIntegers(): void
     {
-        mt_srand(self::RANDOM_SEED);
+        Randomness::seed();
         for ($run = 0; $run < self::FUZZ_RUNS; ++$run) {
             $words = NumberWords::spell(mt_rand(0, PHP_INT_MAX));
 
@@ -50,7 +51,7 @@ final class NumberWordsTest extends TestCase
 
     public function testReturnsWordsForRandomFloats(): void
     {
-        mt_srand(self::RANDOM_SEED);
+        Randomness::seed();
         for ($run = 0; $run < self::FUZZ_RUNS; ++$run) {
             $value = mt_rand() / mt_getrandmax() * mt_rand(1, self::MAX_EXACT_FLOAT_INTEGER);
             $words = NumberWords::spell($value);
@@ -89,7 +90,7 @@ final class NumberWordsTest extends TestCase
 
     public function testEveryTraditionalPowerTakesASingleDigit(): void
     {
-        mt_srand(self::RANDOM_SEED);
+        Randomness::seed();
         for ($run = 0; $run < self::FUZZ_RUNS; ++$run) {
             $words = NumberWords::spell(mt_rand(0, PHP_INT_MAX), NumberSystem::Traditional);
 
@@ -103,7 +104,7 @@ final class NumberWordsTest extends TestCase
 
     public function testTextAndIntAgreeOnEveryInteger(): void
     {
-        mt_srand(self::RANDOM_SEED);
+        Randomness::seed();
         for ($run = 0; $run < self::FUZZ_RUNS; ++$run) {
             $value = mt_rand(0, PHP_INT_MAX);
 
@@ -130,7 +131,7 @@ final class NumberWordsTest extends TestCase
      */
     public static function rejectedInputs(): iterable
     {
-        yield 'negative int' => [static fn(): string => NumberWords::spell(-1), ErrorCode::OutOfRange];
+        yield 'negative int' => [static fn(): string => NumberWords::spell(self::NEGATIVE_INT), ErrorCode::OutOfRange];
         yield 'negative float' => [static fn(): string => NumberWords::spell(self::NEGATIVE_DECIMAL), ErrorCode::OutOfRange];
         yield 'float above exact integers' => [
             static fn(): string => NumberWords::spell((float) PHP_INT_MAX),
@@ -146,11 +147,6 @@ final class NumberWordsTest extends TestCase
     #[DataProvider('rejectedInputs')]
     public function testRejectsWithTheSharedCode(callable $call, ErrorCode $code): void
     {
-        try {
-            $call();
-            self::fail('Expected MalagasyIntlException');
-        } catch (MalagasyIntlException $exception) {
-            self::assertSame($code, $exception->errorCode);
-        }
+        self::assertSame($code, ThrownErrorCode::from(\Closure::fromCallable($call)));
     }
 }

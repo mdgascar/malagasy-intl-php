@@ -6,6 +6,8 @@ namespace Mdgascar\MalagasyIntl\Ariary\Internal;
 
 use Mdgascar\MalagasyIntl\Ariary\Generated\CurrencyFormat;
 use Mdgascar\MalagasyIntl\ErrorCode;
+use Mdgascar\MalagasyIntl\Internal\DigitText;
+use Mdgascar\MalagasyIntl\Internal\SignedDigits;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
 
 /**
@@ -15,12 +17,13 @@ use Mdgascar\MalagasyIntl\MalagasyIntlException;
  */
 final class TypedAmountParser
 {
-    private const string MINUS = '-';
     private const string NEGATIVE = '/^-[0-9]/';
     private const string SPACE = ' ';
     private const string EDGE_SPACES = '/^[\s\p{Zs}]+|[\s\p{Zs}]+$/u';
     private const string PLAIN_AMOUNT = '/^(?:0|[1-9][0-9]*)$/';
-    private const string NON_DIGITS = '/[^0-9]/';
+    private const string CHARACTER = '/./su';
+    private const string NOT_AN_AMOUNT = 'Expected an amount such as Ar 1 500 or Ar 1 500,50.';
+    private const string TOO_LONG = 'Amounts are at most %d characters of valid text.';
 
     private const string DECIMALS = '/^[0-9]+$/';
     private const string IS_SPACE = '/^[\s\p{Zs}]$/u';
@@ -39,17 +42,29 @@ final class TypedAmountParser
      */
     public static function parseDigits(string $text, ?string $grouping, string $decimal): string|MalagasyIntlException
     {
-        $length = preg_match_all('/./su', $text);
+        $length = preg_match_all(self::CHARACTER, $text);
         if ($length === false || $length > CurrencyFormat::MAX_READ_LENGTH) {
-            return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Amounts are at most %d characters of valid text.', CurrencyFormat::MAX_READ_LENGTH));
+            return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf(self::TOO_LONG, CurrencyFormat::MAX_READ_LENGTH));
         }
         $amount = self::stripCurrency(self::trimSpaces($text));
-        $isNegative = $amount !== null && preg_match(self::NEGATIVE, $amount) === 1;
-        $magnitude = $isNegative ? substr($amount, \strlen(self::MINUS)) : $amount;
-        $digits = $magnitude === null ? null : self::amountDigits($magnitude, self::groupedPatterns(self::groupingCharacters($grouping, $decimal)), $decimal);
-        $digits = $digits !== null && $isNegative ? self::MINUS . $digits : $digits;
+        $patterns = self::groupedPatterns(self::groupingCharacters($grouping, $decimal));
 
-        return $digits ?? new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected an amount such as Ar 1 500 or Ar 1 500,50.');
+        return ($amount === null ? null : self::signedDigits($amount, $patterns, $decimal))
+            ?? new MalagasyIntlException(ErrorCode::InvalidFormat, self::NOT_AN_AMOUNT);
+    }
+
+    /**
+     * @param array{whitespace: ?string, grouped: ?string} $patterns
+     * @param non-empty-string                            $decimal
+     */
+    private static function signedDigits(string $amount, array $patterns, string $decimal): ?string
+    {
+        if (preg_match(self::NEGATIVE, $amount) !== 1) {
+            return self::amountDigits($amount, $patterns, $decimal);
+        }
+        $digits = self::amountDigits(SignedDigits::magnitude($amount), $patterns, $decimal);
+
+        return $digits === null ? null : SignedDigits::negate($digits);
     }
 
     /**
@@ -78,7 +93,7 @@ final class TypedAmountParser
         $normalized = $patterns['whitespace'] === null ? $whole : (string) preg_replace($patterns['whitespace'], self::SPACE, $whole);
         $isAmount = preg_match(self::PLAIN_AMOUNT, $normalized) === 1 || ($patterns['grouped'] !== null && preg_match($patterns['grouped'], $normalized) === 1);
 
-        return $isAmount ? (string) preg_replace(self::NON_DIGITS, '', $normalized) : null;
+        return $isAmount ? DigitText::only($normalized) : null;
     }
 
     /**

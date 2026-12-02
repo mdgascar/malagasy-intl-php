@@ -5,19 +5,25 @@ declare(strict_types=1);
 namespace Mdgascar\MalagasyIntl\Tests\Ariary;
 
 use Mdgascar\MalagasyIntl\Ariary\Ariary;
+use Mdgascar\MalagasyIntl\Ariary\CurrencyDisplay;
 use Mdgascar\MalagasyIntl\Ariary\DecimalSeparator;
 use Mdgascar\MalagasyIntl\Ariary\Grouping;
 use Mdgascar\MalagasyIntl\Ariary\SymbolPosition;
 use Mdgascar\MalagasyIntl\ErrorCode;
-use Mdgascar\MalagasyIntl\Internal\ExactDecimal;
-use Mdgascar\MalagasyIntl\MalagasyIntlException;
+use Mdgascar\MalagasyIntl\Tests\Support\Randomness;
+use Mdgascar\MalagasyIntl\Tests\Support\ThrownErrorCode;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AriaryTest extends TestCase
 {
-    private const int RANDOM_SEED = 2026;
     private const int FUZZ_RUNS = 2000;
     private const int FUZZ_MAX_INPUT_LENGTH = 20;
+    private const string FUZZ_ALPHABET = "0123456789 .,-Ar MGAariy\u{a0}\u{202f}€";
+    /** Largest integer a float holds exactly (JavaScript's Number.MAX_SAFE_INTEGER). */
+    private const int MAX_EXACT_FLOAT_INTEGER = 9_007_199_254_740_991;
+    private const string NOT_DIGITS = '/[^0-9]/';
+    private const string INVALID_UTF8_AMOUNT = "1\xff500";
     /**
      * Largest supported amount (spec/modules/ariary/data.yaml limits.max).
      * The spec sets no max: amounts stop where an int stops.
@@ -35,6 +41,8 @@ final class AriaryTest extends TestCase
     private const string LONGER_THAN_ANY_INT = '10 000 000 000 000 000 000';
     private const string LARGEST_AMOUNT_TEXT = 'Ar 9 223 372 036 854 775 807';
     private const string SAMPLE_TEXT = '1 500 Ar';
+    private const string ISO_CODE_AMOUNT = "1\u{00A0}500\u{00A0}MGA";
+    private const string FRANC_CODE_AMOUNT = "1\u{00A0}500\u{00A0}MGF";
     private const int SAMPLE_AMOUNT = 1500;
 
     public function testTryParseReturnsTheAmountForValidText(): void
@@ -77,24 +85,19 @@ final class AriaryTest extends TestCase
 
     public function testRejectsInvalidUtf8AsInvalidFormat(): void
     {
-        try {
-            Ariary::parse("1\xff500");
-            self::fail('Expected MalagasyIntlException');
-        } catch (MalagasyIntlException $exception) {
-            self::assertSame(ErrorCode::InvalidFormat, $exception->errorCode);
-        }
+        self::assertSame(ErrorCode::InvalidFormat, ThrownErrorCode::from(static fn(): Ariary => Ariary::parse(self::INVALID_UTF8_AMOUNT)));
     }
 
     public function testReadsBackEveryAmountItWritesInEveryLayout(): void
     {
-        mt_srand(self::RANDOM_SEED);
+        Randomness::seed();
         for ($run = 0; $run < self::FUZZ_RUNS; ++$run) {
             $amount = $run % self::DECIMAL_EVERY === 0
                 ? Ariary::fromInt(mt_rand(0, self::LARGEST_SUPPORTED_AMOUNT))
-                : Ariary::fromFloat(mt_rand() / mt_getrandmax() * mt_rand(0, ExactDecimal::MAX_EXACT_FLOAT_INTEGER));
-            $grouping = Grouping::cases()[mt_rand(0, \count(Grouping::cases()) - 1)];
-            $decimal = DecimalSeparator::cases()[mt_rand(0, \count(DecimalSeparator::cases()) - 1)];
-            $position = SymbolPosition::cases()[mt_rand(0, \count(SymbolPosition::cases()) - 1)];
+                : Ariary::fromFloat(mt_rand() / mt_getrandmax() * mt_rand(0, self::MAX_EXACT_FLOAT_INTEGER));
+            $grouping = Randomness::pick(Grouping::cases());
+            $decimal = Randomness::pick(DecimalSeparator::cases());
+            $position = Randomness::pick(SymbolPosition::cases());
             if ($grouping->separator() === $decimal->separator()) {
                 continue;
             }
@@ -104,18 +107,13 @@ final class AriaryTest extends TestCase
         }
     }
 
-    public function testNeverThrowsForRandomStrings(): void
+    public function testSafeParseAgreesWithTryParseForRandomStrings(): void
     {
-        mt_srand(self::RANDOM_SEED);
-        $characters = preg_split('//u', "0123456789 .,-Ar MGAariy\u{a0}\u{202f}€", -1, \PREG_SPLIT_NO_EMPTY);
-        self::assertIsArray($characters);
+        Randomness::seed();
         for ($run = 0; $run < self::FUZZ_RUNS; ++$run) {
-            $text = '';
-            for ($index = mt_rand(0, self::FUZZ_MAX_INPUT_LENGTH); $index > 0; --$index) {
-                $text .= $characters[mt_rand(0, \count($characters) - 1)];
-            }
+            $text = Randomness::text(self::FUZZ_ALPHABET, self::FUZZ_MAX_INPUT_LENGTH);
 
-            self::assertThat(Ariary::tryParse($text), self::logicalOr(self::isNull(), self::isInstanceOf(Ariary::class)));
+            self::assertSame(Ariary::tryParse($text) !== null, Ariary::safeParse($text)->success);
         }
     }
 
@@ -124,28 +122,27 @@ final class AriaryTest extends TestCase
         self::assertSame(PHP_INT_MAX, Ariary::parse(self::LARGEST_AMOUNT_TEXT)->amount());
     }
 
-    public function testKeepsAmountsAbovePhpIntMaxExactWithoutRounding(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function amountsAbovePhpIntMax(): iterable
     {
-        foreach ([self::FIRST_AMOUNT_TOO_LARGE, self::LONGER_THAN_ANY_INT] as $text) {
-            $amount = Ariary::parse($text);
-            self::assertSame(preg_replace('/[^0-9]/', '', $text), $amount->digits);
-            try {
-                $amount->amount();
-                self::fail('Expected MalagasyIntlException');
-            } catch (MalagasyIntlException $exception) {
-                self::assertSame(ErrorCode::PrecisionLoss, $exception->errorCode);
-            }
-        }
+        yield 'first amount too large' => [self::FIRST_AMOUNT_TOO_LARGE];
+        yield 'longer than any int' => [self::LONGER_THAN_ANY_INT];
+    }
+
+    #[DataProvider('amountsAbovePhpIntMax')]
+    public function testKeepsAmountsAbovePhpIntMaxExactWithoutRounding(string $text): void
+    {
+        $amount = Ariary::parse($text);
+
+        self::assertSame(preg_replace(self::NOT_DIGITS, '', $text), $amount->digits);
+        self::assertSame(ErrorCode::PrecisionLoss, ThrownErrorCode::from($amount->amount(...)));
     }
 
     public function testToFmgThrowsPrecisionLossAbovePhpIntMax(): void
     {
-        try {
-            Ariary::fromInt(PHP_INT_MAX)->toFmg();
-            self::fail('Expected MalagasyIntlException');
-        } catch (MalagasyIntlException $exception) {
-            self::assertSame(ErrorCode::PrecisionLoss, $exception->errorCode);
-        }
+        self::assertSame(ErrorCode::PrecisionLoss, ThrownErrorCode::from(Ariary::fromInt(PHP_INT_MAX)->toFmg(...)));
     }
 
     public function testANegativeAmountIsWrittenAndReadBack(): void
@@ -160,19 +157,27 @@ final class AriaryTest extends TestCase
     {
         $amount = Ariary::fromInt(self::NEGATIVE_AMOUNT);
 
-        $this->expectExceptionObject(new MalagasyIntlException(ErrorCode::OutOfRange, 'Amounts in words and FMG conversions go from 0 up.'));
-        $amount->toFmg();
+        self::assertSame(ErrorCode::OutOfRange, ThrownErrorCode::from($amount->toFmg(...)));
+        self::assertSame(ErrorCode::OutOfRange, ThrownErrorCode::from($amount->spell(...)));
     }
 
     public function testAnAmountBeyondTheExactRangeIsOutOfRange(): void
     {
-        $this->expectException(MalagasyIntlException::class);
-        Ariary::fromFloat(self::BEYOND_EXACT_FLOAT);
+        self::assertSame(ErrorCode::OutOfRange, ThrownErrorCode::from(static fn(): Ariary => Ariary::fromFloat(self::BEYOND_EXACT_FLOAT)));
     }
 
     public function testTheSmallestIntHasNoExactOpposite(): void
     {
-        $this->expectException(MalagasyIntlException::class);
-        Ariary::fromInt(PHP_INT_MIN);
+        self::assertSame(ErrorCode::OutOfRange, ThrownErrorCode::from(static fn(): Ariary => Ariary::fromInt(PHP_INT_MIN)));
+    }
+
+    public function testFormatsAnAmountWithTheIsoCode(): void
+    {
+        self::assertSame(self::ISO_CODE_AMOUNT, Ariary::fromInt(self::SAMPLE_AMOUNT)->format(currency: CurrencyDisplay::Code));
+    }
+
+    public function testFormatsFrancsWithTheIsoCode(): void
+    {
+        self::assertSame(self::FRANC_CODE_AMOUNT, Ariary::formatFmgCode(self::SAMPLE_AMOUNT));
     }
 }

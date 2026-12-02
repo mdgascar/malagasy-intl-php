@@ -7,11 +7,11 @@ namespace Mdgascar\MalagasyIntl\Tests\DateTime;
 use Mdgascar\MalagasyIntl\DateTime\DateStyle;
 use Mdgascar\MalagasyIntl\DateTime\MalagasyDate;
 use Mdgascar\MalagasyIntl\ErrorCode;
+use Mdgascar\MalagasyIntl\Tests\Support\Randomness;
 use PHPUnit\Framework\TestCase;
 
 final class ParseDateTest extends TestCase
 {
-    private const int RANDOM_SEED = 2026;
     private const int FUZZ_RUNS = 500;
     /** From year 32 no year can pass for a day, so no two styles read one text differently. */
     private const int FIRST_YEAR_NO_STYLE_COLLIDES = 32;
@@ -19,10 +19,13 @@ final class ParseDateTest extends TestCase
     private const int MONTHS = 12;
     private const int DAYS_IN_SHORTEST_MONTH = 28;
     private const int SAMPLE_DAY = 23;
+    private const string NUMERIC_DATE = '23/11/2026';
+    private const string MISSING_DAY_DATE = '30/02/2026';
+    private const string NAMED_DATE = '23 Novambra 2026';
 
     public function testReadsBackEveryDateFormatWritesInEveryStyle(): void
     {
-        mt_srand(self::RANDOM_SEED);
+        Randomness::seed();
         for ($run = 0; $run < self::FUZZ_RUNS; ++$run) {
             $date = MalagasyDate::fromParts(
                 mt_rand(self::FIRST_YEAR_NO_STYLE_COLLIDES, self::MAX_YEAR),
@@ -35,12 +38,28 @@ final class ParseDateTest extends TestCase
         }
     }
 
-    public function testSafeParseAndTryParseNeverThrow(): void
+    public function testSafeParseReadsANumericDate(): void
     {
-        self::assertSame(self::SAMPLE_DAY, MalagasyDate::safeParse('23/11/2026')->data?->day);
+        self::assertSame(self::SAMPLE_DAY, MalagasyDate::safeParse(self::NUMERIC_DATE)->data?->day);
+    }
+
+    public function testSafeParseRejectsANonStringAsInvalidType(): void
+    {
         self::assertSame(ErrorCode::InvalidType, MalagasyDate::safeParse(self::SAMPLE_DAY)->error?->errorCode);
-        self::assertSame(ErrorCode::InvalidFormat, MalagasyDate::safeParse('30/02/2026')->error?->errorCode);
-        self::assertNull(MalagasyDate::tryParse('30/02/2026'));
-        self::assertSame(self::SAMPLE_DAY, MalagasyDate::tryParse('23 Novambra 2026')?->day);
+    }
+
+    public function testSafeParseRejectsADayThatDoesNotExist(): void
+    {
+        self::assertSame(ErrorCode::InvalidFormat, MalagasyDate::safeParse(self::MISSING_DAY_DATE)->error?->errorCode);
+    }
+
+    public function testTryParseReturnsNullForADayThatDoesNotExist(): void
+    {
+        self::assertNull(MalagasyDate::tryParse(self::MISSING_DAY_DATE));
+    }
+
+    public function testTryParseReadsADateWithAMonthName(): void
+    {
+        self::assertSame(self::SAMPLE_DAY, MalagasyDate::tryParse(self::NAMED_DATE)?->day);
     }
 }

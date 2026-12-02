@@ -27,9 +27,18 @@ final class WordsNormaliser
      */
     public static function normalise(string $text): string
     {
-        $words = mb_strtolower(trim((string) preg_replace(self::SPACES, self::SPACE, $text)));
-        $words = (string) preg_replace(self::APOSTROPHES, self::PLAIN_APOSTROPHE, $words);
+        return (string) preg_replace(self::SPLIT_AMBINNY, WordTables::JOINER_UNITS_BEFORE_TEN, self::plainSpelling($text));
+    }
 
-        return (string) preg_replace(self::SPLIT_AMBINNY, WordTables::JOINER_UNITS_BEFORE_TEN, $words);
+    /**
+     * Case, apostrophes and spacing do not change the words.
+     *
+     * Example: `WordsNormaliser::plainSpelling("  AMIN\u{2019}NY  ROA ")` returns `"amin'ny roa"`.
+     */
+    public static function plainSpelling(string $text): string
+    {
+        $words = mb_strtolower(trim((string) preg_replace(self::SPACES, self::SPACE, $text)));
+
+        return (string) preg_replace(self::APOSTROPHES, self::PLAIN_APOSTROPHE, $words);
     }
 }

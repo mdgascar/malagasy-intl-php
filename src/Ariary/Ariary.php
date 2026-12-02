@@ -6,9 +6,12 @@ namespace Mdgascar\MalagasyIntl\Ariary;
 
 use Mdgascar\MalagasyIntl\Ariary\Generated\CurrencyFormat;
 use Mdgascar\MalagasyIntl\Ariary\Internal\AmountInputFormatter;
+use Mdgascar\MalagasyIntl\Ariary\Internal\DigitGroups;
 use Mdgascar\MalagasyIntl\Ariary\Internal\TypedAmountParser;
 use Mdgascar\MalagasyIntl\ErrorCode;
 use Mdgascar\MalagasyIntl\Internal\ExactDecimal;
+use Mdgascar\MalagasyIntl\Internal\Outcome;
+use Mdgascar\MalagasyIntl\Internal\SignedDigits;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use Mdgascar\MalagasyIntl\NumberWords\Internal\CardinalSpeller;
 use Mdgascar\MalagasyIntl\NumberWords\NumberSystem;
@@ -33,8 +36,9 @@ use Mdgascar\MalagasyIntl\SafeParseResult;
 final readonly class Ariary
 {
     private const string POINT = '.';
-    private const string MINUS = '-';
     private const string ZERO = '/^0(?:\.0+)?$/D';
+    private const string SAME_SEPARATORS = 'Grouping and decimal separators must be different characters.';
+    private const string NEGATIVE_AMOUNT = 'Amounts in words and FMG conversions go from %d up.';
     /** Spec words rule 13: ASCII digits, then optionally a point and more digits. */
     private const string DECIMAL_TEXT = '/^[0-9]+(?:\.[0-9]+)?$/D';
 
@@ -46,11 +50,11 @@ final readonly class Ariary
     ) {}
 
     /**
-     * A whole amount, from 0 to PHP_INT_MAX (the spec sets no maximum).
+     * A whole amount, up to PHP_INT_MAX on either side of 0 (the spec sets no maximum).
      *
      * Example: `Ariary::fromInt(1500)->amount()` is `1500`.
      *
-     * @throws MalagasyIntlException with `ErrorCode::OutOfRange` below 0
+     * @throws MalagasyIntlException with `ErrorCode::OutOfRange` for PHP_INT_MIN, which has no exact opposite
      */
     public static function fromInt(int $amount): self
     {
@@ -84,12 +88,12 @@ final readonly class Ariary
     }
 
     /**
-     * An amount with decimals, from 0 to 9 007 199 254 740 991. A whole value is kept as an int.
+     * An amount with decimals, up to 9 007 199 254 740 991 on either side of 0. A whole value is kept as an int.
      *
      * Example: `Ariary::fromFloat(1500.5)->format()` returns `'Ar 1 500,5'`.
      *
      * @throws MalagasyIntlException with `ErrorCode::InvalidType` for NAN or INF,
-     *                          `ErrorCode::OutOfRange` below 0 or above 9 007 199 254 740 991
+     *                          `ErrorCode::OutOfRange` beyond 9 007 199 254 740 991 on either side of 0
      */
     public static function fromFloat(float $amount): self
     {
@@ -104,18 +108,13 @@ final readonly class Ariary
      *
      * Example: `Ariary::parse('1 500,50 Ar')->amount()` is `1500.5`.
      *
-     * @throws MalagasyIntlException with `ErrorCode::InvalidFormat` (signs, a dot as decimal point by
+     * @throws MalagasyIntlException with `ErrorCode::InvalidFormat` (a plus sign, a dot as decimal point by
      *                          default), or `ErrorCode::InvalidType` when `$grouping` and
      *                          `$decimal` are the same character
      */
     public static function parse(string $text, ?Grouping $grouping = null, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): self
     {
-        $amount = self::parseText($text, $grouping, $decimal);
-        if ($amount instanceof MalagasyIntlException) {
-            throw $amount;
-        }
-
-        return $amount;
+        return Outcome::orThrow(self::parseText($text, $grouping, $decimal));
     }
 
     /**
@@ -138,11 +137,10 @@ final readonly class Ariary
     public static function safeParse(mixed $text, ?Grouping $grouping = null, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): SafeParseResult
     {
         if (!\is_string($text)) {
-            return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the amount as a string.'));
+            return SafeParseResult::failure(Outcome::notAString('amount'));
         }
-        $amount = self::parseText($text, $grouping, $decimal);
 
-        return $amount instanceof MalagasyIntlException ? SafeParseResult::failure($amount) : SafeParseResult::success($amount);
+        return Outcome::toResult(self::parseText($text, $grouping, $decimal));
     }
 
     /**
@@ -287,16 +285,15 @@ final readonly class Ariary
 
     private static function toExactNumber(string $digits): int|float
     {
-        $isNegative = str_starts_with($digits, self::MINUS);
-        $value = ExactDecimal::toNumber($isNegative ? substr($digits, \strlen(self::MINUS)) : $digits);
-        if ($value !== null) {
-            return $isNegative ? -$value : $value;
+        $value = ExactDecimal::toNumber(SignedDigits::magnitude($digits));
+        if ($value === null) {
+            throw new MalagasyIntlException(
+                ErrorCode::PrecisionLoss,
+                \sprintf('%s does not fit an int or float exactly; read the exact digits instead.', $digits),
+            );
         }
 
-        throw new MalagasyIntlException(
-            ErrorCode::PrecisionLoss,
-            \sprintf('%s does not fit an int or float exactly; read the exact digits instead.', $digits),
-        );
+        return SignedDigits::isNegative($digits) ? -$value : $value;
     }
 
     private static function digitsOfInput(int|float|string $value): string
@@ -306,17 +303,16 @@ final readonly class Ariary
 
     private static function digitsOfText(string $text): string
     {
-        $text = trim($text);
-        $isNegative = str_starts_with($text, self::MINUS);
-        $magnitude = $isNegative ? substr($text, \strlen(self::MINUS)) : $text;
-        if (\strlen($text) > CurrencyFormat::MAX_TEXT_LENGTH || preg_match(self::DECIMAL_TEXT, $magnitude) !== 1) {
+        $trimmed = trim($text);
+        $magnitude = SignedDigits::magnitude($trimmed);
+        if (\strlen($trimmed) > CurrencyFormat::MAX_TEXT_LENGTH || preg_match(self::DECIMAL_TEXT, $magnitude) !== 1) {
             throw new MalagasyIntlException(
                 ErrorCode::InvalidFormat,
                 \sprintf('Amount text is digits with an optional .decimals, at most %d characters.', CurrencyFormat::MAX_TEXT_LENGTH),
             );
         }
 
-        return self::withSign($isNegative, ExactDecimal::canonicalise($magnitude));
+        return self::withSign(SignedDigits::isNegative($trimmed), ExactDecimal::canonicalise($magnitude));
     }
 
     /** A number's exact digits: an int as it is, a float finite and within its exact range. */
@@ -325,7 +321,7 @@ final readonly class Ariary
         if (\is_float($value) && !is_finite($value)) {
             throw new MalagasyIntlException(ErrorCode::InvalidType, 'Amounts are finite numbers.');
         }
-        if (abs($value) > (\is_float($value) ? ExactDecimal::MAX_EXACT_FLOAT_INTEGER : PHP_INT_MAX) || $value === PHP_INT_MIN) {
+        if (!self::isWithinExactRange($value)) {
             throw new MalagasyIntlException(
                 ErrorCode::OutOfRange,
                 \sprintf('Amounts go up to %d, or to %d with decimals, on either side of 0.', PHP_INT_MAX, ExactDecimal::MAX_EXACT_FLOAT_INTEGER),
@@ -335,10 +331,17 @@ final readonly class Ariary
         return self::withSign($value < 0, ExactDecimal::fromNumber(abs($value)));
     }
 
+    private static function isWithinExactRange(int|float $value): bool
+    {
+        $largest = \is_float($value) ? ExactDecimal::MAX_EXACT_FLOAT_INTEGER : PHP_INT_MAX;
+
+        return abs($value) <= $largest && $value !== PHP_INT_MIN;
+    }
+
     /** Digits with a minus sign in front when the amount is below zero; zero never gets one. */
     private static function withSign(bool $isNegative, string $digits): string
     {
-        return $isNegative && preg_match(self::ZERO, $digits) !== 1 ? self::MINUS . $digits : $digits;
+        return $isNegative && preg_match(self::ZERO, $digits) !== 1 ? SignedDigits::negate($digits) : $digits;
     }
 
     /**
@@ -348,14 +351,14 @@ final readonly class Ariary
      */
     private static function assertNotNegative(string $digits): void
     {
-        if (str_starts_with($digits, self::MINUS)) {
-            throw new MalagasyIntlException(ErrorCode::OutOfRange, \sprintf('Amounts in words and FMG conversions go from %d up.', CurrencyFormat::MIN_AMOUNT));
+        if (SignedDigits::isNegative($digits)) {
+            throw new MalagasyIntlException(ErrorCode::OutOfRange, \sprintf(self::NEGATIVE_AMOUNT, CurrencyFormat::MIN_AMOUNT));
         }
     }
 
     private static function sameSeparatorsError(): MalagasyIntlException
     {
-        return new MalagasyIntlException(ErrorCode::InvalidType, 'Grouping and decimal separators must be different characters.');
+        return new MalagasyIntlException(ErrorCode::InvalidType, self::SAME_SEPARATORS);
     }
 
     /**
@@ -375,19 +378,24 @@ final readonly class Ariary
      */
     private static function assembleAmountText(string $digits, string $symbol, SymbolPosition $position, array $separators): string
     {
-        $isNegative = str_starts_with($digits, self::MINUS);
-        $parts = explode(self::POINT, $isNegative ? substr($digits, \strlen(self::MINUS)) : $digits);
-        $groups = array_map(strrev(...), array_reverse(str_split(strrev($parts[0]), CurrencyFormat::GROUP_SIZE)));
-        $text = implode($separators['grouping'], $groups);
-        if (isset($parts[1])) {
-            $text .= $separators['decimal'] . $parts[1];
-        }
-        $text = $isNegative ? self::MINUS . $text : $text;
+        $text = self::groupedAmount($digits, $separators);
 
         return match ($position) {
             SymbolPosition::Before => $symbol . CurrencyFormat::SYMBOL_SEPARATOR . $text,
             SymbolPosition::After => $text . CurrencyFormat::SYMBOL_SEPARATOR . $symbol,
         };
+    }
+
+    /**
+     * @param array{grouping: string, decimal: string} $separators
+     */
+    private static function groupedAmount(string $digits, array $separators): string
+    {
+        $parts = explode(self::POINT, SignedDigits::magnitude($digits));
+        $whole = DigitGroups::group($parts[0], $separators['grouping']);
+        $unsigned = isset($parts[1]) ? $whole . $separators['decimal'] . $parts[1] : $whole;
+
+        return SignedDigits::isNegative($digits) ? SignedDigits::negate($unsigned) : $unsigned;
     }
 
     /**
@@ -493,7 +501,7 @@ final readonly class Ariary
     /**
      * Like `formatFmg()`, but returns `null` instead of throwing.
      *
-     * Example: `Ariary::tryFormatFmg(7500)` returns `'7 500 Fmg'`; with 'abc' it returns `null`.
+     * Example: `Ariary::tryFormatFmg(7500)` returns `'Fmg 7 500'`; with 'abc' it returns `null`.
      */
     public static function tryFormatFmg(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::DEFAULT, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): ?string
     {
@@ -515,7 +523,7 @@ final readonly class Ariary
     /**
      * Like `formatFmgCode()`, but returns `null` instead of throwing.
      *
-     * Example: `Ariary::tryFormatFmgCode(7500)` returns `'7 500 MGF'`; with 'abc' it returns `null`.
+     * Example: `Ariary::tryFormatFmgCode(7500)` returns `'MGF 7 500'`; with 'abc' it returns `null`.
      */
     public static function tryFormatFmgCode(int|float|string $francs, Grouping $grouping = Grouping::DEFAULT, SymbolPosition $position = SymbolPosition::DEFAULT, DecimalSeparator $decimal = DecimalSeparator::DEFAULT): ?string
     {

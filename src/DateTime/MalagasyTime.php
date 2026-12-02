@@ -9,7 +9,9 @@ use Mdgascar\MalagasyIntl\DateTime\Internal\EpochMilliseconds;
 use Mdgascar\MalagasyIntl\DateTime\Internal\SpelledTimeIndex;
 use Mdgascar\MalagasyIntl\DateTime\Internal\TimeText;
 use Mdgascar\MalagasyIntl\ErrorCode;
+use Mdgascar\MalagasyIntl\Internal\Outcome;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
+use Mdgascar\MalagasyIntl\NumberWords\Internal\WordsNormaliser;
 use Mdgascar\MalagasyIntl\NumberWords\NumberWords;
 use Mdgascar\MalagasyIntl\SafeParseResult;
 
@@ -26,8 +28,11 @@ final readonly class MalagasyTime
     private const int HOURS_PER_DAY = 24;
     private const int HOURS_ON_THE_CLOCK = 12;
     private const int MINUTES_PER_HOUR = 60;
-    private const string SPACES = '/[\s\p{Zs}]+/u';
-    private const string APOSTROPHES = "/[\u{2018}\u{2019}\u{02BC}`\u{00B4}]/u";
+    private const string HOUR_FORMAT = 'G';
+    private const string MINUTE_FORMAT = 'i';
+    private const string WORD_SEPARATOR = ' ';
+    private const string NOT_A_CLOCK_TIME = 'Expected a time as HH:MM, HH:MM:SS or 9h30, optionally with a time zone.';
+    private const string NOT_SPELLED_TIME = "Expected a time such as amin'ny roa ora sy telopolo minitra tolakandro.";
 
     private function __construct(
         public int $hour,
@@ -45,7 +50,7 @@ final readonly class MalagasyTime
     {
         $clock = TimeText::inMadagascar(trim($text));
         if ($clock === null) {
-            throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a time as HH:MM, HH:MM:SS or 9h30, optionally with a time zone.');
+            throw new MalagasyIntlException(ErrorCode::InvalidFormat, self::NOT_A_CLOCK_TIME);
         }
 
         return new self($clock['hour'], $clock['minute']);
@@ -70,7 +75,7 @@ final readonly class MalagasyTime
      */
     public static function fromParts(int $hour, int $minute): self
     {
-        if ($hour < 0 || $hour >= self::HOURS_PER_DAY || $minute < 0 || $minute >= self::MINUTES_PER_HOUR) {
+        if (!self::isBelow($hour, self::HOURS_PER_DAY) || !self::isBelow($minute, self::MINUTES_PER_HOUR)) {
             throw new MalagasyIntlException(ErrorCode::OutOfRange, 'Hours go from 0 to 23 and minutes from 0 to 59.');
         }
 
@@ -82,7 +87,7 @@ final readonly class MalagasyTime
      */
     public static function fromDateTime(\DateTimeInterface $time): self
     {
-        return new self((int) $time->format('G'), (int) $time->format('i'));
+        return new self((int) $time->format(self::HOUR_FORMAT), (int) $time->format(self::MINUTE_FORMAT));
     }
 
     /**
@@ -95,12 +100,7 @@ final readonly class MalagasyTime
      */
     public static function parse(string $text): self
     {
-        $result = self::parseText($text);
-        if ($result instanceof MalagasyIntlException) {
-            throw $result;
-        }
-
-        return $result;
+        return Outcome::orThrow(self::parseText($text));
     }
 
     /**
@@ -111,11 +111,10 @@ final readonly class MalagasyTime
     public static function safeParse(mixed $text): SafeParseResult
     {
         if (!\is_string($text)) {
-            return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the time as a string.'));
+            return SafeParseResult::failure(Outcome::notAString('time'));
         }
-        $result = self::parseText($text);
 
-        return $result instanceof MalagasyIntlException ? SafeParseResult::failure($result) : SafeParseResult::success($result);
+        return Outcome::toResult(self::parseText($text));
     }
 
     /**
@@ -135,15 +134,21 @@ final readonly class MalagasyTime
     public function spell(): string
     {
         $onTheClock = $this->hour % self::HOURS_ON_THE_CLOCK;
-        $words = [DateFormats::TIME_PREFIX, NumberWords::spell($onTheClock === 0 ? self::HOURS_ON_THE_CLOCK : $onTheClock), DateFormats::TIME_HOUR_WORD, self::spellMinutes($this->minute), DateFormats::DAY_PARTS[$this->hour]];
+        $words = [
+            DateFormats::TIME_PREFIX,
+            NumberWords::spell($onTheClock === 0 ? self::HOURS_ON_THE_CLOCK : $onTheClock),
+            DateFormats::TIME_HOUR_WORD,
+            self::spellMinutes($this->minute),
+            DateFormats::DAY_PARTS[$this->hour],
+        ];
 
-        return implode(' ', array_filter($words, static fn(string $word): bool => $word !== ''));
+        return implode(self::WORD_SEPARATOR, array_filter($words, static fn(string $word): bool => $word !== ''));
     }
 
     /** Rule 7: the minutes after the hour, counted: "sy dimy minitra"; nothing on the hour. */
     private static function spellMinutes(int $minute): string
     {
-        return $minute === 0 ? '' : implode(' ', [DateFormats::TIME_AFTER, NumberWords::spell($minute), DateFormats::TIME_MINUTE_WORD]);
+        return $minute === 0 ? '' : implode(self::WORD_SEPARATOR, [DateFormats::TIME_AFTER, NumberWords::spell($minute), DateFormats::TIME_MINUTE_WORD]);
     }
 
     private static function parseText(string $text): self|MalagasyIntlException
@@ -153,16 +158,20 @@ final readonly class MalagasyTime
         }
 
         return self::spelledTimes()[self::normaliseText($text)]
-            ?? new MalagasyIntlException(ErrorCode::InvalidFormat, "Expected a time such as amin'ny roa ora sy telopolo minitra tolakandro.");
+            ?? new MalagasyIntlException(ErrorCode::InvalidFormat, self::NOT_SPELLED_TIME);
     }
 
     /** Case, apostrophes and spacing do not change the time, and "amin'ny" may be left out. */
     private static function normaliseText(string $text): string
     {
-        $words = mb_strtolower(trim((string) preg_replace(self::SPACES, ' ', $text)));
-        $words = (string) preg_replace(self::APOSTROPHES, "'", $words);
+        $words = WordsNormaliser::plainSpelling($text);
 
-        return str_starts_with($words, DateFormats::TIME_PREFIX . ' ') ? $words : DateFormats::TIME_PREFIX . ' ' . $words;
+        return str_starts_with($words, DateFormats::TIME_PREFIX . self::WORD_SEPARATOR) ? $words : DateFormats::TIME_PREFIX . self::WORD_SEPARATOR . $words;
+    }
+
+    private static function isBelow(int $value, int $limit): bool
+    {
+        return $value >= 0 && $value < $limit;
     }
 
     /**

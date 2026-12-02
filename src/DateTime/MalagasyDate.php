@@ -7,8 +7,11 @@ namespace Mdgascar\MalagasyIntl\DateTime;
 use Mdgascar\MalagasyIntl\DateTime\Generated\DateFormats;
 use Mdgascar\MalagasyIntl\DateTime\Internal\DateStyleMatcher;
 use Mdgascar\MalagasyIntl\DateTime\Internal\EpochMilliseconds;
+use Mdgascar\MalagasyIntl\DateTime\Internal\PatternToken;
 use Mdgascar\MalagasyIntl\DateTime\Internal\TimeText;
+use Mdgascar\MalagasyIntl\DateTime\Internal\UtcCalendar;
 use Mdgascar\MalagasyIntl\ErrorCode;
+use Mdgascar\MalagasyIntl\Internal\Outcome;
 use Mdgascar\MalagasyIntl\MalagasyIntlException;
 use Mdgascar\MalagasyIntl\SafeParseResult;
 
@@ -25,12 +28,15 @@ use Mdgascar\MalagasyIntl\SafeParseResult;
 final readonly class MalagasyDate
 {
     private const string ISO_DATE = '/^(?<year>[0-9]{4})-(?<month>[0-9]{1,2})-(?<day>[0-9]{1,2})(?:[T ](?<time>.+))?$/D';
-    /** CLDR pattern letters used by the spec styles; longest first so MMMM wins over MM. */
-    private const string PATTERN_TOKEN = '/EEEE|MMMM|MMM|MM|dd|d|y/';
     private const string TWO_DIGITS = '%02d';
-    private const string ISO_FORMAT = '!Y-m-d';
-    private const string ISO_TEXT = '%04d-%02d-%02d';
-    private const string ISO_WEEKDAY = 'N';
+    private const string YEAR_FORMAT = 'Y';
+    private const string MONTH_FORMAT = 'n';
+    private const string DAY_FORMAT = 'j';
+    private const string BLANKS = " \t\n\r\0\x0B\u{00A0}";
+    private const string NOT_ISO = 'Expected a date as YYYY-MM-DD.';
+    private const string NOT_ISO_WITH_TIME = 'Expected a date as YYYY-MM-DD, then an optional time with an optional time zone.';
+    private const string NOT_A_DATE = 'Expected a date such as 23 Novambra 2026 or 23/11/2026.';
+    private const string NUMBER_OUT_OF_RANGE = '%s numbers go from 1 to %d.';
 
     private function __construct(
         public int $year,
@@ -48,7 +54,7 @@ final readonly class MalagasyDate
     public static function fromString(string $text): self
     {
         if (preg_match(self::ISO_DATE, trim($text), $match) !== 1) {
-            throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date as YYYY-MM-DD.');
+            throw new MalagasyIntlException(ErrorCode::InvalidFormat, self::NOT_ISO);
         }
         $written = self::checkedDate((int) $match['year'], (int) $match['month'], (int) $match['day'], ErrorCode::InvalidFormat);
         $time = $match['time'] ?? null;
@@ -57,10 +63,10 @@ final readonly class MalagasyDate
         }
         $clock = TimeText::inMadagascar($time);
         if ($clock === null) {
-            throw new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date as YYYY-MM-DD, then an optional time with an optional time zone.');
+            throw new MalagasyIntlException(ErrorCode::InvalidFormat, self::NOT_ISO_WITH_TIME);
         }
 
-        return $written->plusDays($clock['dayShift']);
+        return self::shifted($written, $clock['dayShift']);
     }
 
     /**
@@ -77,12 +83,7 @@ final readonly class MalagasyDate
      */
     public static function parse(string $text, ?DateStyle $style = null): self
     {
-        $result = self::parseText($text, $style);
-        if ($result instanceof MalagasyIntlException) {
-            throw $result;
-        }
-
-        return $result;
+        return Outcome::orThrow(self::parseText($text, $style));
     }
 
     /**
@@ -93,11 +94,10 @@ final readonly class MalagasyDate
     public static function safeParse(mixed $text, ?DateStyle $style = null): SafeParseResult
     {
         if (!\is_string($text)) {
-            return SafeParseResult::failure(new MalagasyIntlException(ErrorCode::InvalidType, 'Expected the date as a string.'));
+            return SafeParseResult::failure(Outcome::notAString('date'));
         }
-        $result = self::parseText($text, $style);
 
-        return $result instanceof MalagasyIntlException ? SafeParseResult::failure($result) : SafeParseResult::success($result);
+        return Outcome::toResult(self::parseText($text, $style));
     }
 
     /**
@@ -131,7 +131,7 @@ final readonly class MalagasyDate
      */
     public static function fromDateTime(\DateTimeInterface $date): self
     {
-        return self::fromParts((int) $date->format('Y'), (int) $date->format('n'), (int) $date->format('j'));
+        return self::fromParts((int) $date->format(self::YEAR_FORMAT), (int) $date->format(self::MONTH_FORMAT), (int) $date->format(self::DAY_FORMAT));
     }
 
     /**
@@ -155,9 +155,7 @@ final readonly class MalagasyDate
      */
     public static function monthName(int $month, NameWidth $width = NameWidth::Wide): string
     {
-        $names = $width === NameWidth::Wide ? DateFormats::MONTH_NAMES : DateFormats::MONTH_ABBREVIATIONS;
-
-        return $names[self::assertInRange($month, \count(DateFormats::MONTH_NAMES) - 1, 'Month')];
+        return self::nameAt($width === NameWidth::Wide ? DateFormats::MONTH_NAMES : DateFormats::MONTH_ABBREVIATIONS, $month, 'Month');
     }
 
     /**
@@ -169,9 +167,7 @@ final readonly class MalagasyDate
      */
     public static function weekdayName(int $isoWeekday, NameWidth $width = NameWidth::Wide): string
     {
-        $names = $width === NameWidth::Wide ? DateFormats::WEEKDAY_NAMES : DateFormats::WEEKDAY_ABBREVIATIONS;
-
-        return $names[self::assertInRange($isoWeekday, \count(DateFormats::WEEKDAY_NAMES) - 1, 'Weekday')];
+        return self::nameAt($width === NameWidth::Wide ? DateFormats::WEEKDAY_NAMES : DateFormats::WEEKDAY_ABBREVIATIONS, $isoWeekday, 'Weekday');
     }
 
     /**
@@ -181,38 +177,11 @@ final readonly class MalagasyDate
      */
     public function format(DateStyle $style = DateStyle::DEFAULT): string
     {
-        $values = [
-            'EEEE' => self::weekdayName($this->isoWeekday()),
-            'MMMM' => self::monthName($this->month),
-            'MMM' => self::monthName($this->month, NameWidth::Abbreviated),
-            'MM' => \sprintf(self::TWO_DIGITS, $this->month),
-            'dd' => \sprintf(self::TWO_DIGITS, $this->day),
-            'd' => (string) $this->day,
-            'y' => (string) $this->year,
-        ];
-        $pattern = $style->pattern();
-
-        return (string) preg_replace_callback(self::PATTERN_TOKEN, static fn(array $token): string => $values[$token[0]], $pattern);
-    }
-
-    /**
-     * The date some days later (or earlier), counted on the calendar of UTC so no local time zone can
-     * move it. A time zone shifts a date by -1, 0 or 1 days.
-     *
-     * Example: `MalagasyDate::fromString('2026-11-23')->plusDays(1)` is 24 November 2026.
-     *
-     * @internal used to read a date written with a time zone; not part of the public API
-     *
-     * @throws MalagasyIntlException with `ErrorCode::OutOfRange` outside years 1–9999
-     */
-    public function plusDays(int $days): self
-    {
-        if ($days === 0) {
-            return $this;
-        }
-        $moved = (new \DateTimeImmutable(\sprintf(self::ISO_TEXT, $this->year, $this->month, $this->day), new \DateTimeZone('UTC')))->modify(\sprintf('%+d day', $days));
-
-        return self::checkedDate((int) $moved->format('Y'), (int) $moved->format('n'), (int) $moved->format('j'), ErrorCode::OutOfRange);
+        return (string) preg_replace_callback(
+            PatternToken::REGEX,
+            fn(array $match): string => $this->tokenText(PatternToken::from($match[0])),
+            $style->pattern(),
+        );
     }
 
     /**
@@ -222,10 +191,31 @@ final readonly class MalagasyDate
      */
     public function isoWeekday(): int
     {
-        $text = \sprintf(self::ISO_TEXT, $this->year, $this->month, $this->day);
-        $date = \DateTimeImmutable::createFromFormat(self::ISO_FORMAT, $text, new \DateTimeZone('UTC'));
+        return UtcCalendar::isoWeekday($this->year, $this->month, $this->day);
+    }
 
-        return $date === false ? 0 : (int) $date->format(self::ISO_WEEKDAY);
+    private function tokenText(PatternToken $token): string
+    {
+        return match ($token) {
+            PatternToken::WeekdayName => self::weekdayName($this->isoWeekday()),
+            PatternToken::MonthName => self::monthName($this->month),
+            PatternToken::MonthAbbreviation => self::monthName($this->month, NameWidth::Abbreviated),
+            PatternToken::MonthTwoDigits => \sprintf(self::TWO_DIGITS, $this->month),
+            PatternToken::DayTwoDigits => \sprintf(self::TWO_DIGITS, $this->day),
+            PatternToken::Day => (string) $this->day,
+            PatternToken::Year => (string) $this->year,
+        };
+    }
+
+    /**
+     * The date some days later (or earlier), counted on the calendar of UTC. A time zone shifts a
+     * date by -1, 0 or 1 days.
+     *
+     * @throws MalagasyIntlException with `ErrorCode::OutOfRange` outside years 1–9999
+     */
+    private static function shifted(self $date, int $days): self
+    {
+        return self::fromDateTime(UtcCalendar::shift($date->year, $date->month, $date->day, $days));
     }
 
     private static function parseText(string $text, ?DateStyle $style): self|MalagasyIntlException
@@ -233,7 +223,7 @@ final readonly class MalagasyDate
         if (mb_strlen($text) > DateFormats::MAX_READ_LENGTH) {
             return new MalagasyIntlException(ErrorCode::InvalidFormat, \sprintf('Dates are at most %d characters.', DateFormats::MAX_READ_LENGTH));
         }
-        $trimmed = trim($text, " \t\n\r\0\x0B\u{00A0}");
+        $trimmed = trim($text, self::BLANKS);
         $failure = null;
         foreach ($style === null ? DateStyle::cases() : [$style] as $candidate) {
             $fields = DateStyleMatcher::match($trimmed, $candidate);
@@ -247,7 +237,7 @@ final readonly class MalagasyDate
             $failure ??= $date;
         }
 
-        return $failure ?? new MalagasyIntlException(ErrorCode::InvalidFormat, 'Expected a date such as 23 Novambra 2026 or 23/11/2026.');
+        return $failure ?? new MalagasyIntlException(ErrorCode::InvalidFormat, self::NOT_A_DATE);
     }
 
     /**
@@ -281,13 +271,17 @@ final readonly class MalagasyDate
         return new self($year, $month, $day);
     }
 
-    private static function assertInRange(int $value, int $last, string $what): int
+    /**
+     * @param list<string> $names index 0 is ''
+     */
+    private static function nameAt(array $names, int $number, string $what): string
     {
-        if ($value < 1 || $value > $last) {
-            throw new MalagasyIntlException(ErrorCode::OutOfRange, \sprintf('%s numbers go from 1 to %d.', $what, $last));
+        $last = \count($names) - 1;
+        if ($number < 1 || $number > $last) {
+            throw new MalagasyIntlException(ErrorCode::OutOfRange, \sprintf(self::NUMBER_OUT_OF_RANGE, $what, $last));
         }
 
-        return $value;
+        return $names[$number];
     }
 
     /**

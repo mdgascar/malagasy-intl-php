@@ -63,12 +63,6 @@ final readonly class OrdinalParser
 
     private function isWrittenAs(string $digits, string $words): bool
     {
-        foreach (NumberSystem::cases() as $system) {
-            if (($this->writeOrdinal)($digits, $system) === $words) {
-                return true;
-            }
-        }
-
-        return false;
+        return SpellingSystems::spell(fn(NumberSystem $system): string => ($this->writeOrdinal)($digits, $system), $words);
     }
 }
