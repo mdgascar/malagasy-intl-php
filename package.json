@@ -11,7 +11,7 @@
     "codegen": "node tools/codegen/index.ts",
     "new-module": "node tools/new-module/index.ts",
     "hooks": "lefthook install",
-    "lint": "tsc -p tsconfig.json --noEmit && knip"
+    "lint": "tsc -p tsconfig.json --noEmit && knip --config .config/knip.json"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

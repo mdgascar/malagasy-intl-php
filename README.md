@@ -146,7 +146,7 @@ plain PHP; for Laravel and Symfony see
 ## Contributing
 
 Data or vector changes go to [malagasy-intl-spec](https://github.com/mdgascar/malagasy-intl-spec)
-first. Code changes: see [CONTRIBUTING.md](CONTRIBUTING.md).
+first. Code changes: see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## License
 

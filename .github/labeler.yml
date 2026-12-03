@@ -1,6 +1,6 @@
 ci:
   - changed-files:
-      - any-glob-to-any-file: [.github/**, justfile, renovate.json]
+      - any-glob-to-any-file: [.github/**, justfile, .config/**]
 docs:
   - changed-files:
       - any-glob-to-any-file: "**/*.md"
