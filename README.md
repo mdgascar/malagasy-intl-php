@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/mdgascar/.github/main/profile/assets/mark.png" alt="md.gascar" width="72"></p>
+
 # malagasy-intl-php
 
 [![CI](https://github.com/mdgascar/malagasy-intl-php/actions/workflows/ci.yml/badge.svg)](https://github.com/mdgascar/malagasy-intl-php/actions/workflows/ci.yml)
