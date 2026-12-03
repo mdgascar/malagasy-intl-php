@@ -4,7 +4,7 @@
 packages: the same version means the same behaviour. Merging `dev` into `main` tags the
 version in the first heading below and creates the GitHub release; Packagist picks up the tag.
 What changed in the behaviour itself is in the
-[spec changelog](https://mdgascar.github.io/malagasy-intl-docs/docs/changelog/).
+[spec changelog](https://mdgascar.github.io/malagasy-docs/docs/changelog/).
 
 ## 0.17.0
 
