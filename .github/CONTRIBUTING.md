@@ -57,5 +57,5 @@ spec submodule moves.
 
 ## Code rules
 
-See [docs/CODING.md](docs/CODING.md). Most rules are enforced by tools, so CI tells you before
+See [docs/CODING.md](../docs/CODING.md). Most rules are enforced by tools, so CI tells you before
 a reviewer does.

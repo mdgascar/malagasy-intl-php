@@ -3,7 +3,7 @@ pre-commit:
   commands:
     php-cs-fixer:
       glob: "*.php"
-      run: vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php {staged_files}
+      run: vendor/bin/php-cs-fixer fix --config=.config/php-cs-fixer.php {staged_files}
       stage_fixed: true
     yamllint:
       glob: "*.{yaml,yml}"

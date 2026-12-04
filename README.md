@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/mdgascar/.github/main/profile/assets/mark.png" alt="md.gascar" width="72"></p>
+
 # malagasy-intl-php
 
 [![CI](https://github.com/mdgascar/malagasy-intl-php/actions/workflows/ci.yml/badge.svg)](https://github.com/mdgascar/malagasy-intl-php/actions/workflows/ci.yml)
@@ -7,7 +9,7 @@ Malagasy number words, Madagascar phone numbers, Ariary amounts and dates for PH
 
 Implements spec 0.16.0.
 
-**Docs and live playground (run PHP in your browser):** [mdgascar.github.io/malagasy-intl-docs](https://mdgascar.github.io/malagasy-intl-docs/docs/installation/using-composer/)
+**Docs and live playground (run PHP in your browser):** [mdgascar.github.io/malagasy-docs](https://mdgascar.github.io/malagasy-docs/docs/installation/using-composer/)
 
 Data and test vectors come from [malagasy-intl-spec](https://github.com/mdgascar/malagasy-intl-spec),
 included as a git submodule at `spec/`. The JavaScript port is
@@ -141,12 +143,12 @@ PHP 8.3, 8.4 or 8.5, with no extension beyond the defaults and no dependencies. 
 plain PHP; for Laravel and Symfony see
 [malagasy-intl-laravel](https://github.com/mdgascar/malagasy-intl-laravel) and
 [malagasy-intl-symfony](https://github.com/mdgascar/malagasy-intl-symfony). Full list:
-[Supported versions](https://mdgascar.github.io/malagasy-intl-docs/docs/supported-versions/).
+[Supported versions](https://mdgascar.github.io/malagasy-docs/docs/supported-versions/).
 
 ## Contributing
 
 Data or vector changes go to [malagasy-intl-spec](https://github.com/mdgascar/malagasy-intl-spec)
-first. Code changes: see [CONTRIBUTING.md](CONTRIBUTING.md).
+first. Code changes: see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## License
 
